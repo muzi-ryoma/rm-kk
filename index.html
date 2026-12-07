@@ -278,18 +278,18 @@ const qsa=(s,el=document)=>[...el.querySelectorAll(s)];
 const clone=o=>JSON.parse(JSON.stringify(o));
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
-function rnd(a,b){a=Math.ceil(a);b=Math.floor(b);if(a>b)[a,b]=[b,a];return Math.floor(Math.random()*(b-a+1))+a}
+function rnd(a,b){a=Math.ceil(a);b=Math.floor(b);if(a>b){const t=a;a=b;b=t}return Math.floor(Math.random()*(b-a+1))+a}
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 function fmtTime(t){const d=new Date(t),n=new Date(),p=x=>String(x).padStart(2,'0');if(d.toDateString()===n.toDateString())return p(d.getHours())+':'+p(d.getMinutes());return (d.getMonth()+1)+'/'+d.getDate()+' '+p(d.getHours())+':'+p(d.getMinutes())}
 function fmtDur(ms){const s=Math.max(0,Math.floor(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60),ss=s%60,p=x=>String(x).padStart(2,'0');return h>0?h+':'+p(m)+':'+p(ss):p(m)+':'+p(ss)}
 function download(name,text,type){const b=new Blob([text],{type}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000)}
 function readFileDataURL(f){return new Promise((r,j)=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.onerror=j;fr.readAsDataURL(f)})}
-function compressImage(file,max=700,q=.72){return new Promise(res=>{const fr=new FileReader();fr.onload=()=>{const img=new Image();img.onload=()=>{const c=document.createElement('canvas'),s=Math.min(1,max/Math.max(img.width,img.height));c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',q))};img.src=fr.result};fr.readAsDataURL(file)})}
+function compressImage(file,max,q){max=max||700;q=q||.72;return new Promise(res=>{const fr=new FileReader();fr.onload=()=>{const img=new Image();img.onload=()=>{const c=document.createElement('canvas'),s=Math.min(1,max/Math.max(img.width,img.height));c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',q))};img.src=fr.result};fr.readAsDataURL(file)})}
 function getPath(p){return p.split('.').reduce((o,k)=>o==null?undefined:o[k],state)}
 function setPath(p,v){const a=p.split('.');let o=state;for(let i=0;i<a.length-1;i++)o=o[a[i]];o[a[a.length-1]]=v}
 
 /* ============ 图标 ============ */
-const S=(inner,size=24)=>`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`;
+const S=(inner,size)=>'<svg width="'+(size||24)+'" height="'+(size||24)+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+inner+'</svg>';
 const ICONS={
   back:S('<path d="M15 18l-6-6 6-6"/>'),
   chat:S('<path d="M21 11.5c0 4.7-4 8.5-9 8.5-1.4 0-2.7-.3-3.9-.8L3.5 20.5l1.4-4.2C3.9 14.9 3 13.3 3 11.5 3 6.8 7 3 12 3s9 3.8 9 8.5z"/>'),
@@ -351,7 +351,7 @@ const DEFAULT_SURVEYS=[
 
 /* ============ 状态 ============ */
 const STORAGE_KEY='companion_state_v2';
-const emptyCall=()=>({active:false,type:'voice',direction:'out',startTime:0,ringing:false,ringAt:0});
+function emptyCall(){return{active:false,type:'voice',direction:'out',startTime:0,ringing:false,ringAt:0}}
 const DEFAULT_STATE={
   v:2,
   profile:{name:'TA',avatar:''},
@@ -394,27 +394,45 @@ const DEFAULT_STATE={
   letters:[],
   surveyBank:clone(DEFAULT_SURVEYS)
 };
-let state;
+let state=null;
 function deepMerge(base,over){
   if(Array.isArray(base))return Array.isArray(over)?over:base;
   if(base&&typeof base==='object'){
     if(!over||typeof over!=='object')return base;
-    const out={};for(const k of Object.keys(base))out[k]=deepMerge(base[k],over[k]);
-    for(const k of Object.keys(over))if(!(k in base))out[k]=over[k];
+    const out={};
+    Object.keys(base).forEach(k=>{out[k]=deepMerge(base[k],over[k])});
+    Object.keys(over).forEach(k=>{if(!(k in base))out[k]=over[k]});
     return out;
   }
   return over===undefined?base:over;
 }
-function loadState(){try{const raw=localStorage.getItem(STORAGE_KEY);if(raw){state=deepMerge(clone(DEFAULT_STATE),JSON.parse(raw));return}}catch(e){}state=clone(DEFAULT_STATE)}
+function loadState(){
+  try{
+    const raw=localStorage.getItem(STORAGE_KEY);
+    if(raw){state=deepMerge(clone(DEFAULT_STATE),JSON.parse(raw));return}
+  }catch(e){}
+  state=clone(DEFAULT_STATE);
+}
 let saveTimer=null;
-function save(){if(saveTimer)return;saveTimer=setTimeout(()=>{saveTimer=null;saveNow()},180)}
-function saveNow(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state))}catch(e){toast('存储空间不足，请清理图片')}}
+function save(){
+  if(saveTimer)return;
+  saveTimer=setTimeout(()=>{saveTimer=null;saveNow()},180);
+}
+function saveNow(){
+  try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state))}
+  catch(e){toast('存储空间不足，请清理图片');}
+}
 
 /* ============ 外观 ============ */
-function currentTheme(){let t=state.appearance.theme;if(t==='auto')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';return t}
+function currentTheme(){
+  let t=state.appearance.theme;
+  if(t==='auto')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';
+  return t;
+}
 function applyTheme(){document.documentElement.setAttribute('data-theme',currentTheme());applyPanel()}
 function applyPanel(){
-  const op=Math.max(0,Math.min(1,(state.appearance.panelOpacity==null?100:state.appearance.panelOpacity)/100));
+  const raw=state.appearance.panelOpacity;
+  const op=Math.max(0,Math.min(1,(raw==null?100:raw)/100));
   const c=currentTheme()==='dark'?'27,29,33':'255,255,255';
   document.documentElement.style.setProperty('--panel-bg','rgba('+c+','+op+')');
 }
@@ -422,10 +440,13 @@ function applyFont(){
   document.documentElement.style.fontSize=state.appearance.fontSize+'px';
   const url=(state.appearance.fontUrl||'').trim();
   let fam=state.appearance.fontFamily||'serif';
-  let link=$id('font-css-link');
-  if(url&&/\.css($|\?)|fonts\.google/i.test(url)){
-    if(!link){link=document.createElement('link');link.rel='stylesheet';link.id='font-css-link';document.head.appendChild(link)}
-    link.setAttribute('href',url);
+  const link=$id('font-css-link');
+  if(url&&(/\.css($|\?)/i.test(url)||/fonts\.google/i.test(url))){
+    if(!link){
+      const l=document.createElement('link');l.rel='stylesheet';l.id='font-css-link';
+      document.head.appendChild(l);
+    }
+    $id('font-css-link').setAttribute('href',url);
     const st=$id('ff');if(st)st.textContent='';
   }else if(url){
     let st=$id('ff');
@@ -441,8 +462,10 @@ function applyFont(){
 }
 function applyBubbles(){
   const a=state.appearance,r=document.documentElement.style;
-  r.setProperty('--bubble-me',a.bubbleMeBg);r.setProperty('--bubble-me-text',a.bubbleMeColor);
-  r.setProperty('--bubble-them',a.bubbleThemBg);r.setProperty('--bubble-them-text',a.bubbleThemColor);
+  r.setProperty('--bubble-me',a.bubbleMeBg);
+  r.setProperty('--bubble-me-text',a.bubbleMeColor);
+  r.setProperty('--bubble-them',a.bubbleThemBg);
+  r.setProperty('--bubble-them-text',a.bubbleThemColor);
   r.setProperty('--bubble-radius',a.bubbleRadius+'px');
   let st=$id('bcss');
   if(!st){st=document.createElement('style');st.id='bcss';document.head.appendChild(st)}
@@ -472,7 +495,8 @@ function applyAll(){applyTheme();applyFont();applyBubbles();applyHome();applySpl
 function openApp(id){
   $id('home').classList.remove('active');
   qsa('.screen.sub').forEach(s=>s.classList.remove('active'));
-  const s=$id('screen-'+id);if(s)s.classList.add('active');
+  const s=$id('screen-'+id);
+  if(s)s.classList.add('active');
   if(id==='chat')renderChat();
   else if(id==='cards')renderCards();
   else if(id==='call')renderCallApp();
@@ -482,8 +506,12 @@ function openApp(id){
   else if(id==='sound')renderSound();
   else if(id==='data')renderData();
 }
-function goHome(){qsa('.screen.sub').forEach(s=>s.classList.remove('active'));$id('home').classList.add('active');applyHome()}
-const isOpen=id=>$id('screen-'+id).classList.contains('active');
+function goHome(){
+  closeModal();
+  qsa('.screen.sub').forEach(s=>s.classList.remove('active'));
+  $id('home').classList.add('active');
+}
+function isOpen(id){return $id('screen-'+id).classList.contains('active')}
 
 /* ============ 首页 ============ */
 function renderHome(){
@@ -497,7 +525,10 @@ function updateClock(){
   $id('home-date').textContent=(n.getMonth()+1)+'月'+n.getDate()+'日 周'+d[n.getDay()];
   $id('home-greet').textContent=greeting(n.getHours());
 }
-function greeting(h){if(h<5)return'夜深了';if(h<9)return'早上好';if(h<12)return'上午好';if(h<14)return'中午好';if(h<18)return'下午好';if(h<23)return'晚上好';return'夜深了'}
+function greeting(h){
+  if(h<5)return'夜深了';if(h<9)return'早上好';if(h<12)return'上午好';
+  if(h<14)return'中午好';if(h<18)return'下午好';if(h<23)return'晚上好';return'夜深了';
+}
 
 /* ============ 头像 ============ */
 let avUid=0;
@@ -511,34 +542,53 @@ function avatarHTML(mine){
 }
 
 /* ============ toast / wait ============ */
-function toast(text,ms=1900){
-  const t=document.createElement('div');t.className='toast';t.textContent=text;$id('app').appendChild(t);
+function toast(text,ms){
+  ms=ms||1900;
+  const t=document.createElement('div');
+  t.className='toast';t.textContent=text;
+  $id('app').appendChild(t);
   requestAnimationFrame(()=>t.classList.add('show'));
   setTimeout(()=>{t.classList.remove('show');setTimeout(()=>t.remove(),300)},ms);
 }
-function showWait(text){hideWait();const w=document.createElement('div');w.id='wait-layer';w.className='toast show';w.textContent=text;$id('app').appendChild(w)}
+function showWait(text){
+  hideWait();
+  const w=document.createElement('div');w.id='wait-layer';w.className='toast show';w.textContent=text;
+  $id('app').appendChild(w);
+}
 function hideWait(){const w=$id('wait-layer');if(w)w.remove()}
 
 /* ============ 音效 ============ */
 let audioCtx=null;
-function ctxGet(){audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();return audioCtx}
+function ctxGet(){
+  audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+  if(audioCtx.state==='suspended')audioCtx.resume();
+  return audioCtx;
+}
 function synthPop(){
-  try{const c=ctxGet(),t=c.currentTime,o=c.createOscillator(),g=c.createGain();
+  try{
+    const c=ctxGet(),t=c.currentTime,o=c.createOscillator(),g=c.createGain();
     o.type='sine';o.frequency.setValueAtTime(740,t);o.frequency.exponentialRampToValueAtTime(520,t+.09);
     g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.15,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+.16);
-    o.connect(g).connect(c.destination);o.start(t);o.stop(t+.18)}catch(e){}
+    o.connect(g).connect(c.destination);o.start(t);o.stop(t+.18);
+  }catch(e){}
 }
 function synthRing(){
-  try{const c=ctxGet(),t0=c.currentTime;
-    [880,660,880,660].forEach((f,i)=>{const o=c.createOscillator(),g=c.createGain(),t=t0+i*.28;
-      o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);
-      g.gain.exponentialRampToValueAtTime(.12,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.22);
-      o.connect(g).connect(c.destination);o.start(t);o.stop(t+.24)})}catch(e){}
+  try{
+    const c=ctxGet(),t0=c.currentTime;
+    [880,660,880,660].forEach((f,i)=>{
+      const o=c.createOscillator(),g=c.createGain(),t=t0+i*.28;
+      o.type='sine';o.frequency.value=f;
+      g.gain.setValueAtTime(.0001,t);
+      g.gain.exponentialRampToValueAtTime(.12,t+.02);
+      g.gain.exponentialRampToValueAtTime(.0001,t+.22);
+      o.connect(g).connect(c.destination);o.start(t);o.stop(t+.24);
+    });
+  }catch(e){}
 }
 function playSendSound(){
   if(!state.features.sound)return;
   const list=[{id:'default',name:'默认',src:null}].concat(state.sounds);
-  let ch=state.features.soundRandom?pick(list):(list.find(s=>s.id===state.features.soundSelected)||list[0]);
+  const ch=state.features.soundRandom?pick(list):(list.find(s=>s.id===state.features.soundSelected)||list[0]);
   if(!ch)return;
   if(!ch.src){synthPop();return}
   try{new Audio(ch.src).play().catch(()=>{})}catch(e){}
@@ -558,16 +608,27 @@ function notifyMsg(text){
 let wakeLock=null;
 async function requestWakeLock(){
   if(!state.features.keepAwake)return;
-  try{if('wakeLock' in navigator&&!wakeLock){wakeLock=await navigator.wakeLock.request('screen');wakeLock.addEventListener('release',()=>{wakeLock=null})}}catch(e){}
+  try{
+    if('wakeLock' in navigator&&!wakeLock){
+      wakeLock=await navigator.wakeLock.request('screen');
+      wakeLock.addEventListener('release',()=>{wakeLock=null});
+    }
+  }catch(e){}
 }
-function releaseWakeLock(){try{if(wakeLock){wakeLock.release();wakeLock=null}}catch(e){}}
+function releaseWakeLock(){
+  try{if(wakeLock){wakeLock.release();wakeLock=null}}catch(e){}
+}
 
 /* ============ 消息基础 ============ */
 const MAX_RENDER=260,MAX_STORE=800;
-let typingCount=0,revealed=new Set(),renderedIds=new Set();
-function trimMessages(){if(state.messages.length>MAX_STORE)state.messages=state.messages.slice(-MAX_STORE)}
+let typingCount=0;
+const revealed=new Set();
+const renderedIds=new Set();
+function trimMessages(){
+  if(state.messages.length>MAX_STORE)state.messages=state.messages.slice(-MAX_STORE);
+}
 function addSystem(text,type){
-  state.messages.push({id:uid(),from:'sys',type:type||'system',text,time:Date.now()});
+  state.messages.push({id:uid(),from:'sys',type:type||'system',text:text,time:Date.now()});
   trimMessages();save();
   if(isOpen('chat'))renderMessages();
 }
@@ -578,13 +639,20 @@ function pickCard(){
 }
 function buildThemContent(){
   const f=state.features;
-  let seps=(f.separators||' ').split('');if(!seps.length)seps=[' '];
+  let seps=(f.separators||' ').split('');
+  if(!seps.length)seps=[' '];
   const sep=()=>pick(seps);
   if(f.multiSentence&&Math.random()<.5){
     const n=rnd(2,4),parts=[],imgs=[];
-    for(let i=0;i<n;i++){const c=pickCard();if(c){if(c.image)imgs.push(c.image);else parts.push(c.text)}}
+    for(let i=0;i<n;i++){
+      const c=pickCard();
+      if(c){if(c.image)imgs.push(c.image);else parts.push(c.text)}
+    }
     if(imgs.length)return{type:'image',image:pick(imgs)};
-    if(parts.length)return{type:'text',text:parts.map((p,i)=>i===parts.length-1?p:p+sep()).join('')};
+    if(parts.length){
+      const joined=parts.map((p,i)=>i===parts.length-1?p:p+sep()).join('');
+      return{type:'text',text:joined};
+    }
   }
   const c=pickCard();
   if(!c)return{type:'text',text:'在的'};
@@ -596,7 +664,8 @@ function maybeQuote(){
   const w=state.features.quoteWindow||10;
   const pool=state.messages.filter(m=>m.from==='me'&&(!m.type||m.type==='text')).slice(-w);
   if(!pool.length)return null;
-  const m=pick(pool);return{text:m.text,from:'me'};
+  const m=pick(pool);
+  return{text:m.text,from:'me'};
 }
 function pushThem(content){
   const msg=Object.assign({id:uid(),from:'them',time:Date.now(),read:true,quote:maybeQuote()},content);
@@ -605,49 +674,62 @@ function pushThem(content){
   const label=content.type==='image'?'[图片]':content.type==='emoji'?'[表情]':content.type==='survey'?'[问卷]':content.text;
   notifyMsg(label);
 }
-function markUserRead(){let ch=false;state.messages.forEach(m=>{if(m.from==='me'&&!m.read){m.read=true;ch=true}});if(ch)save()}
+function markUserRead(){
+  let changed=false;
+  state.messages.forEach(m=>{if(m.from==='me'&&!m.read){m.read=true;changed=true}});
+  if(changed)save();
+}
 
-/* ============ 回复 ============ */
+/* ============ 回复引擎 ============ */
 function triggerReply(){
   markUserRead();
   const f=state.features;
   if(f.readNoReply&&Math.random()*100<(f.readNoReplyProb||0))return;
   const count=rnd(f.replyMin||1,f.replyMax||3);
-  setTyping(true);let left=count;
+  setTyping(true);
+  let left=count;
   for(let i=0;i<count;i++){
     const mn=Math.max(0,f.delayMin||0),mx=Math.max(mn,f.delayMax||mn);
     const delay=(mn+Math.random()*(mx-mn))*1000;
-    setTimeout(()=>{pushThem(buildThemContent());left--;if(left<=0)setTyping(false)},delay);
+    setTimeout(()=>{
+      pushThem(buildThemContent());
+      left--;
+      if(left<=0)setTyping(false);
+    },delay);
   }
 }
-function setTyping(on){typingCount=on?typingCount+1:Math.max(0,typingCount-1);if(isOpen('chat'))renderMessages()}
+function setTyping(on){
+  typingCount=on?typingCount+1:Math.max(0,typingCount-1);
+  if(isOpen('chat'))renderMessages();
+}
 
-/* ============ 聊天 ============ */
-function toolIcon(key,fb){const u=state.appearance[key];return u?'<img src="'+u+'" class="tool-img">':fb}
+/* ============ 聊天界面 ============ */
+function toolIcon(key,fb){
+  const u=state.appearance[key];
+  return u?'<img src="'+u+'" class="tool-img">':fb;
+}
 function renderChat(){
   const el=$id('screen-chat');
-  el.innerHTML=
-    '<header class="topbar">'
-      +'<button type="button" class="icon-btn" data-back>'+ICONS.back+'</button>'
-      +'<div class="topbar-title chat-title">'
-      +(state.appearance.showAvatar?'<span class="chat-avatar">'+avatarHTML(false)+'</span>':'')
-      +(state.appearance.showName?'<span class="chat-name">'+esc(state.profile.name)+'</span>':'')
-      +'</div>'
-      +'<button type="button" class="icon-btn" id="chat-menu">'+ICONS.menu+'</button>'
+  el.innerHTML='<header class="topbar">'
+    +'<button type="button" class="icon-btn" data-back>'+ICONS.back+'</button>'
+    +'<div class="topbar-title chat-title">'
+    +(state.appearance.showAvatar?'<span class="chat-avatar">'+avatarHTML(false)+'</span>':'')
+    +(state.appearance.showName?'<span class="chat-name">'+esc(state.profile.name)+'</span>':'')
+    +'</div>'
+    +'<button type="button" class="icon-btn" id="chat-menu">'+ICONS.menu+'</button>'
     +'</header>'
     +'<div class="chat-body" id="chat-body"><div class="chat-msgs" id="chat-msgs"></div></div>'
     +'<footer class="chat-footer">'
-      +'<div class="chat-tools">'
-        +'<button type="button" class="tool-btn" id="btn-video">'+toolIcon('iconVideo',ICONS.video)+'</button>'
-        +'<button type="button" class="tool-btn" id="btn-emoji">'+toolIcon('iconEmoji',ICONS.smile)+'</button>'
-        +'<button type="button" class="tool-btn" id="btn-image">'+toolIcon('iconImage',ICONS.image)+'</button>'
-      +'</div>'
-      +'<div class="chat-input">'
-        +'<button type="button" class="speak-btn" id="btn-speak">'+ICONS.spark+'</button>'
-        +'<div class="chat-field-wrap"><input class="chat-field" id="chat-field" placeholder="说点什么…" autocomplete="off"></div>'
-        +'<button type="button" class="send-btn" id="btn-send">'+ICONS.send+'</button>'
-      +'</div>'
-    +'</footer>';
+    +'<div class="chat-tools">'
+    +'<button type="button" class="tool-btn" id="btn-video">'+toolIcon('iconVideo',ICONS.video)+'</button>'
+    +'<button type="button" class="tool-btn" id="btn-emoji">'+toolIcon('iconEmoji',ICONS.smile)+'</button>'
+    +'<button type="button" class="tool-btn" id="btn-image">'+toolIcon('iconImage',ICONS.image)+'</button>'
+    +'</div>'
+    +'<div class="chat-input">'
+    +'<button type="button" class="speak-btn" id="btn-speak">'+ICONS.spark+'</button>'
+    +'<div class="chat-field-wrap"><input class="chat-field" id="chat-field" placeholder="说点什么…" autocomplete="off"></div>'
+    +'<button type="button" class="send-btn" id="btn-send">'+ICONS.send+'</button>'
+    +'</div></footer>';
   const body=$id('chat-body');
   if(state.appearance.background)body.style.backgroundImage='url("'+state.appearance.background+'")';
   $id('chat-menu').addEventListener('click',()=>openSheet([
@@ -662,8 +744,13 @@ function renderChat(){
   $id('btn-video').addEventListener('click',()=>dialCall('video'));
   $id('btn-emoji').addEventListener('click',openEmojiPanel);
   $id('btn-image').addEventListener('click',()=>{
-    const inp=document.createElement('input');inp.type='file';inp.accept='image/*';
-    inp.onchange=async e=>{const f=e.target.files[0];if(!f)return;const src=await compressImage(f,700,.72);sendImage(src)};
+    const inp=document.createElement('input');
+    inp.type='file';inp.accept='image/*';
+    inp.onchange=async e=>{
+      const f=e.target.files[0];if(!f)return;
+      const src=await compressImage(f,700,.72);
+      sendImage(src);
+    };
     inp.click();
   });
   $id('chat-field').addEventListener('keydown',e=>{if(e.key==='Enter')sendMe()});
@@ -673,7 +760,7 @@ function sendMe(){
   const f=$id('chat-field');if(!f)return;
   const text=f.value.trim();if(!text)return;
   f.value='';
-  state.messages.push({id:uid(),from:'me',type:'text',text,time:Date.now(),read:false});
+  state.messages.push({id:uid(),from:'me',type:'text',text:text,time:Date.now(),read:false});
   trimMessages();save();renderMessages();playSendSound();
 }
 function sendImage(src){
@@ -685,56 +772,88 @@ function sendEmoji(val,isImg){
   trimMessages();save();renderMessages();playSendSound();closeModal();
 }
 function renderMessages(){
-  const body=$id('chat-body'),msgs=$id('chat-msgs');if(!body||!msgs)return;
-  const prev=body.scrollTop,atBottom=body.scrollHeight-body.scrollTop-body.clientHeight<90;
+  const body=$id('chat-body'),msgs=$id('chat-msgs');
+  if(!body||!msgs)return;
+  const prev=body.scrollTop;
+  const atBottom=body.scrollHeight-body.scrollTop-body.clientHeight<90;
   msgs.innerHTML='';
   state.messages.slice(-MAX_RENDER).forEach(m=>msgs.appendChild(buildMsgEl(m)));
   if(typingCount>0)msgs.appendChild(buildTypingEl());
-  if(atBottom)body.scrollTop=body.scrollHeight;else body.scrollTop=prev;
+  if(atBottom)body.scrollTop=body.scrollHeight;
+  else body.scrollTop=prev;
 }
-function sysEl(m){const d=document.createElement('div');d.className='msg sys';d.innerHTML='<div class="sys-text">'+esc(m.text)+'</div>';return d}
+function sysEl(m){
+  const d=document.createElement('div');
+  d.className='msg sys';
+  d.innerHTML='<div class="sys-text">'+esc(m.text)+'</div>';
+  return d;
+}
 function buildMsgEl(m){
   if(m.type==='system'||m.type==='call')return sysEl(m);
   const div=document.createElement('div');
   div.className='msg '+(m.from==='me'?'me':'them');
   if(!renderedIds.has(m.id)){div.classList.add('new');renderedIds.add(m.id)}
   if(state.appearance.showAvatar){
-    const av=document.createElement('div');av.className='msg-avatar';
-    av.innerHTML=m.from==='me'?avatarHTML(true):avatarHTML(false);div.appendChild(av);
+    const av=document.createElement('div');
+    av.className='msg-avatar';
+    av.innerHTML=m.from==='me'?avatarHTML(true):avatarHTML(false);
+    div.appendChild(av);
   }
-  const bd=document.createElement('div');bd.className='msg-body';
+  const bd=document.createElement('div');
+  bd.className='msg-body';
   if(m.from==='them'&&state.appearance.showName){
-    const nm=document.createElement('div');nm.className='msg-name';nm.textContent=state.profile.name;bd.appendChild(nm);
+    const nm=document.createElement('div');
+    nm.className='msg-name';nm.textContent=state.profile.name;
+    bd.appendChild(nm);
   }
-  if(m.quote){const q=document.createElement('div');q.className='msg-quote';q.textContent='我：'+m.quote.text;bd.appendChild(q)}
+  if(m.quote){
+    const q=document.createElement('div');
+    q.className='msg-quote';q.textContent='我：'+m.quote.text;
+    bd.appendChild(q);
+  }
   if(m.type==='image'){
-    const img=document.createElement('img');img.className='msg-img';img.src=m.image;
-    img.addEventListener('click',e=>{e.stopPropagation();viewImage(m.image)});bd.appendChild(img);
+    const img=document.createElement('img');
+    img.className='msg-img';img.src=m.image;
+    img.addEventListener('click',e=>{e.stopPropagation();viewImage(m.image)});
+    bd.appendChild(img);
   }else if(m.type==='emoji'){
-    const em=document.createElement('div');em.className='emoji-msg';
-    if(m.image)em.innerHTML='<img src="'+m.image+'">';else em.textContent=m.text;
+    const em=document.createElement('div');
+    em.className='emoji-msg';
+    if(m.image)em.innerHTML='<img src="'+m.image+'">';
+    else em.textContent=m.text;
     bd.appendChild(em);
   }else if(m.type==='survey'){
     bd.appendChild(buildSurveyEl(m));
   }else{
-    const b=document.createElement('div');b.className='bubble';b.textContent=m.text;bd.appendChild(b);
-    b.addEventListener('click',()=>{if(revealed.has(m.id))revealed.delete(m.id);else revealed.add(m.id);renderMessages()});
+    const b=document.createElement('div');
+    b.className='bubble';b.textContent=m.text;
+    b.addEventListener('click',()=>{
+      if(revealed.has(m.id))revealed.delete(m.id);else revealed.add(m.id);
+      renderMessages();
+    });
+    bd.appendChild(b);
   }
-  const meta=document.createElement('div');meta.className='msg-meta';
+  const meta=document.createElement('div');
+  meta.className='msg-meta';
   const parts=[];
   if(m.from==='me'&&state.appearance.showRead&&m.read)parts.push(state.appearance.readText);
   if(state.appearance.showTimestamp||revealed.has(m.id))parts.push(fmtTime(m.time));
   if(parts.length){meta.textContent=parts.join(' · ');meta.style.display=''}
-  bd.appendChild(meta);div.appendChild(bd);
+  bd.appendChild(meta);
+  div.appendChild(bd);
   longPress(div,()=>showMsgMenu(m));
   return div;
 }
 function buildSurveyEl(m){
-  const card=document.createElement('div');card.className='survey-card';
-  const q=document.createElement('div');q.className='survey-q';q.textContent=m.q.question;card.appendChild(q);
+  const card=document.createElement('div');
+  card.className='survey-card';
+  const q=document.createElement('div');
+  q.className='survey-q';q.textContent=m.q.question;
+  card.appendChild(q);
   const mine=m.from==='me';
   m.q.options.forEach((opt,i)=>{
-    const b=document.createElement('button');b.type='button';b.className='survey-opt';
+    const b=document.createElement('button');
+    b.type='button';b.className='survey-opt';
     b.innerHTML='<span class="survey-box '+(opt.checked?'on':'')+'"></span><span>'+esc(opt.text)+'</span>';
     if(!mine&&!m.answered)b.addEventListener('click',e=>{e.stopPropagation();answerSurvey(m,i)});
     card.appendChild(b);
@@ -742,20 +861,37 @@ function buildSurveyEl(m){
   return card;
 }
 function buildTypingEl(){
-  const el=document.createElement('div');el.className='msg them';
-  if(state.appearance.showAvatar){const av=document.createElement('div');av.className='msg-avatar';av.innerHTML=avatarHTML(false);el.appendChild(av)}
-  const bd=document.createElement('div');bd.className='msg-body';
-  if(state.appearance.showName){const nm=document.createElement('div');nm.className='msg-name';nm.textContent=state.profile.name;bd.appendChild(nm)}
-  const b=document.createElement('div');b.className='bubble typing-bubble';
+  const el=document.createElement('div');
+  el.className='msg them';
+  if(state.appearance.showAvatar){
+    const av=document.createElement('div');
+    av.className='msg-avatar';av.innerHTML=avatarHTML(false);
+    el.appendChild(av);
+  }
+  const bd=document.createElement('div');
+  bd.className='msg-body';
+  if(state.appearance.showName){
+    const nm=document.createElement('div');
+    nm.className='msg-name';nm.textContent=state.profile.name;
+    bd.appendChild(nm);
+  }
+  const b=document.createElement('div');
+  b.className='bubble typing-bubble';
   b.innerHTML='<span>'+esc(state.features.typingText)+'</span><span class="dots"><i></i><i></i><i></i></span>';
-  bd.appendChild(b);el.appendChild(bd);return el;
+  bd.appendChild(b);
+  el.appendChild(bd);
+  return el;
 }
 function longPress(el,fn){
   let t=null;
-  const st=()=>{t=setTimeout(fn,480)},cn=()=>clearTimeout(t);
+  const st=()=>{t=setTimeout(fn,480)};
+  const cn=()=>{if(t){clearTimeout(t);t=null}};
   el.addEventListener('touchstart',st,{passive:true});
-  el.addEventListener('touchend',cn);el.addEventListener('touchmove',cn);
-  el.addEventListener('mousedown',st);el.addEventListener('mouseup',cn);el.addEventListener('mouseleave',cn);
+  el.addEventListener('touchend',cn);
+  el.addEventListener('touchmove',cn);
+  el.addEventListener('mousedown',st);
+  el.addEventListener('mouseup',cn);
+  el.addEventListener('mouseleave',cn);
   el.addEventListener('contextmenu',e=>{e.preventDefault();fn()});
 }
 function showMsgMenu(m){
@@ -764,12 +900,18 @@ function showMsgMenu(m){
     items.push({label:'加入字卡',icon:ICONS.cards,action:()=>openAddCard(m.text)});
     items.push({label:'加入图片字卡',icon:ICONS.image,action:()=>pickImageForCard()});
   }
-  items.push({label:'删除',icon:ICONS.trash,danger:true,action:()=>{state.messages=state.messages.filter(x=>x.id!==m.id);save();renderMessages()}});
+  items.push({label:'删除',icon:ICONS.trash,danger:true,action:()=>{
+    state.messages=state.messages.filter(x=>x.id!==m.id);
+    save();renderMessages();
+  }});
   openSheet(items);
 }
 function viewImage(src){
-  const v=document.createElement('div');v.className='img-viewer';v.innerHTML='<img src="'+src+'">';
-  v.addEventListener('click',()=>v.remove());document.body.appendChild(v);
+  const v=document.createElement('div');
+  v.className='img-viewer';
+  v.innerHTML='<img src="'+src+'">';
+  v.addEventListener('click',()=>v.remove());
+  document.body.appendChild(v);
 }
 
 /* ============ 拍一拍 ============ */
@@ -779,17 +921,26 @@ function patAction(){
 }
 function incomingPat(){addSystem(state.profile.name+'拍了拍你');notifyMsg('拍了拍你')}
 
-/* ============ 表情 ============ */
+/* ============ 表情面板 ============ */
 function openEmojiPanel(){
   modalRoot.innerHTML='<div class="overlay" data-close></div><div class="sheet"><div class="sheet-handle"></div><div class="emoji-grid">'
     +BUILTIN_EMOJIS.map(e=>'<button type="button" class="emoji-cell" data-emoji="'+e+'">'+e+'</button>').join('')
     +state.emojis.map(e=>'<button type="button" class="emoji-cell" data-eimg="'+e.id+'"><img src="'+e.src+'"></button>').join('')
     +'<button type="button" class="emoji-cell" id="emoji-add">+</button></div></div>';
   qsa('[data-emoji]',modalRoot).forEach(b=>b.addEventListener('click',()=>sendEmoji(b.dataset.emoji,false)));
-  qsa('[data-eimg]',modalRoot).forEach(b=>b.addEventListener('click',()=>{const e=state.emojis.find(x=>x.id===b.dataset.eimg);if(e)sendEmoji(e.src,true)}));
+  qsa('[data-eimg]',modalRoot).forEach(b=>b.addEventListener('click',()=>{
+    const e=state.emojis.find(x=>x.id===b.dataset.eimg);
+    if(e)sendEmoji(e.src,true);
+  }));
   $id('emoji-add').addEventListener('click',()=>{
-    const inp=document.createElement('input');inp.type='file';inp.accept='image/*';
-    inp.onchange=async e=>{const f=e.target.files[0];if(!f)return;const src=await compressImage(f,200,.8);state.emojis.push({id:uid(),src});save();toast('已添加表情');openEmojiPanel()};
+    const inp=document.createElement('input');
+    inp.type='file';inp.accept='image/*';
+    inp.onchange=async e=>{
+      const f=e.target.files[0];if(!f)return;
+      const src=await compressImage(f,200,.8);
+      state.emojis.push({id:uid(),src:src});
+      save();toast('已添加表情');openEmojiPanel();
+    };
     inp.click();
   });
   qsa('[data-close]',modalRoot).forEach(el=>el.addEventListener('click',closeModal));
@@ -803,31 +954,41 @@ function openSurveyPicker(){
 }
 function sendSurvey(s){
   const q={question:s.question,options:s.options.map(t=>({text:t,checked:false}))};
-  const m={id:uid(),from:'me',type:'survey',q,answered:false,time:Date.now(),read:false};
+  const m={id:uid(),from:'me',type:'survey',q:q,answered:false,time:Date.now(),read:false};
   state.messages.push(m);trimMessages();save();renderMessages();playSendSound();
   const mid=m.id;
   setTimeout(()=>answerSurveyAuto(mid),rnd(3000,8000));
 }
 function answerSurveyAuto(mid){
-  const m=state.messages.find(x=>x.id===mid);if(!m||m.answered)return;
+  const m=state.messages.find(x=>x.id===mid);
+  if(!m||m.answered)return;
   const n=rnd(1,m.q.options.length);
-  [...m.q.options.keys()].sort(()=>Math.random()-.5).slice(0,n).forEach(i=>m.q.options[i].checked=true);
-  m.answered=true;save();if(isOpen('chat'))renderMessages();
+  const idx=[];
+  m.q.options.forEach((o,i)=>idx.push(i));
+  idx.sort(()=>Math.random()-.5).slice(0,n).forEach(i=>{m.q.options[i].checked=true});
+  m.answered=true;save();
+  if(isOpen('chat'))renderMessages();
 }
 function answerSurvey(m,i){
   if(m.answered)return;
-  m.q.options[i].checked=true;m.answered=true;save();
+  m.q.options[i].checked=true;
+  m.answered=true;save();
   if(isOpen('chat'))renderMessages();
   setTimeout(()=>addSystem('你回答了问卷'),700);
 }
 function openNewSurvey(){
-  openDialog({title:'新建问卷',content:'<input id="sv-q" placeholder="问题"><input id="sv-o1" placeholder="选项一"><input id="sv-o2" placeholder="选项二"><input id="sv-o3" placeholder="选项三（可选）">',
+  openDialog({
+    title:'新建问卷',
+    content:'<input id="sv-q" placeholder="问题"><input id="sv-o1" placeholder="选项一"><input id="sv-o2" placeholder="选项二"><input id="sv-o3" placeholder="选项三（可选）">',
     buttons:[{label:'取消'},{label:'保存',primary:true,action:close=>{
-      const q=modalRoot.querySelector('#sv-q').value.trim();if(!q)return;
+      const q=modalRoot.querySelector('#sv-q').value.trim();
+      if(!q)return;
       const opts=['#sv-o1','#sv-o2','#sv-o3'].map(k=>modalRoot.querySelector(k).value.trim()).filter(Boolean);
       if(opts.length<2){toast('至少两个选项');return}
-      state.surveyBank.push({id:uid(),question:q,options:opts});save();close();toast('已保存问卷');
-    }}]});
+      state.surveyBank.push({id:uid(),question:q,options:opts});
+      save();close();toast('已保存问卷');
+    }}]
+  });
 }
 function incomingSurvey(){
   const s=pick(state.surveyBank);
@@ -837,44 +998,47 @@ function incomingSurvey(){
   notifyMsg('给你发了一个问卷');
 }
 
-/* ============ 通话 ============ */
-let callTick=null;
+/* ============ 电话 / 视频通话 ============ */
 function renderCallApp(){
   const el=$id('screen-call');
   el.innerHTML='<header class="topbar"><button type="button" class="icon-btn" data-back>'+ICONS.back+'</button><div class="topbar-title">电话</div><span class="topbar-spacer"></span></header>'
     +'<div class="scroll">'
-      +'<div class="card" style="padding:24px;display:flex;flex-direction:column;align-items:center;gap:14px">'
-        +'<div style="width:80px;height:80px;border-radius:50%;overflow:hidden">'+avatarHTML(false)+'</div>'
-        +'<div style="font-size:1.2rem">'+esc(state.profile.name)+'</div>'
-        +'<div style="display:flex;gap:14px">'
-          +'<button type="button" class="btn" id="dial-voice" style="padding:12px 20px">'+ICONS.phone+' 语音</button>'
-          +'<button type="button" class="btn" id="dial-video" style="padding:12px 20px;background:var(--brown)">'+ICONS.video+' 视频</button>'
-        +'</div>'
-      +'</div>'
-      +'<section><h3>通话记录</h3><div class="card" id="call-log"></div></section>'
+    +'<div class="card" style="padding:24px;display:flex;flex-direction:column;align-items:center;gap:14px">'
+    +'<div style="width:80px;height:80px;border-radius:50%;overflow:hidden">'+avatarHTML(false)+'</div>'
+    +'<div style="font-size:1.2rem">'+esc(state.profile.name)+'</div>'
+    +'<div style="display:flex;gap:14px">'
+    +'<button type="button" class="btn" id="dial-voice" style="padding:12px 20px">'+ICONS.phone+' 语音</button>'
+    +'<button type="button" class="btn" id="dial-video" style="padding:12px 20px;background:var(--brown)">'+ICONS.video+' 视频</button>'
+    +'</div></div>'
+    +'<section><h3>通话记录</h3><div class="card" id="call-log"></div></section>'
     +'</div>';
   $id('dial-voice').addEventListener('click',()=>dialCall('voice'));
   $id('dial-video').addEventListener('click',()=>dialCall('video'));
   const logs=state.messages.filter(m=>m.type==='call').slice(-20).reverse();
-  $id('call-log').innerHTML=logs.length?logs.map(m=>'<div class="set-row"><div class="set-label">'+esc(m.text)+'</div><div class="set-ctrl" style="color:var(--text2);font-size:.8rem">'+fmtTime(m.time)+'</div></div>').join(''):'<div class="empty">暂无记录</div>';
+  $id('call-log').innerHTML=logs.length
+    ? logs.map(m=>'<div class="set-row"><div class="set-label">'+esc(m.text)+'</div><div class="set-ctrl" style="color:var(--text2);font-size:.8rem">'+fmtTime(m.time)+'</div></div>').join('')
+    : '<div class="empty">暂无记录</div>';
 }
 function dialCall(type){
   if(state.call.active||state.call.ringing){toast('正在通话中');return}
-  state.call={active:false,type,direction:'out',startTime:0,ringing:true,ringAt:Date.now()};
+  state.call={active:false,type:type,direction:'out',startTime:0,ringing:true,ringAt:Date.now()};
   save();showCallOverlay();
   setTimeout(()=>{
     if(!state.call.ringing||state.call.direction!=='out')return;
     if(Math.random()<.12){
-      state.call=emptyCall();save();hideCallOverlay();addSystem('对方拒绝了通话');toast('对方拒绝了');
+      state.call=emptyCall();save();hideCallOverlay();
+      addSystem('对方拒绝了通话');toast('对方拒绝了');
     }else{
-      state.call.active=true;state.call.ringing=false;state.call.startTime=Date.now();
+      state.call.active=true;
+      state.call.ringing=false;
+      state.call.startTime=Date.now();
       save();renderCallOverlay();requestWakeLock();
     }
   },rnd(3000,6000));
 }
 function incomingCall(type){
   if(state.call.active||state.call.ringing)return;
-  state.call={active:false,type,direction:'in',startTime:0,ringing:true,ringAt:Date.now()};
+  state.call={active:false,type:type,direction:'in',startTime:0,ringing:true,ringAt:Date.now()};
   save();showCallOverlay();synthRing();
   const token=state.call.ringAt;
   setTimeout(()=>{
@@ -886,11 +1050,16 @@ function incomingCall(type){
 }
 function answerCall(){
   if(!state.call.ringing)return;
-  state.call.active=true;state.call.ringing=false;state.call.startTime=Date.now();
+  state.call.active=true;
+  state.call.ringing=false;
+  state.call.startTime=Date.now();
   save();renderCallOverlay();requestWakeLock();
 }
 function rejectCall(){
-  if(state.call.direction==='in'){state.call=emptyCall();save();hideCallOverlay();addSystem('你拒绝了来电')}
+  if(state.call.direction==='in'){
+    state.call=emptyCall();save();hideCallOverlay();
+    addSystem('你拒绝了来电');
+  }
 }
 function hangupCall(){
   const c=state.call;
@@ -902,11 +1071,17 @@ function hangupCall(){
   if(isOpen('call'))renderCallApp();
   if(isOpen('chat'))renderMessages();
 }
-function showCallOverlay(){$id('call-overlay').classList.add('show');renderCallOverlay()}
-function hideCallOverlay(){$id('call-overlay').classList.remove('show');$id('call-overlay').innerHTML=''}
+function showCallOverlay(){
+  $id('call-overlay').classList.add('show');
+  renderCallOverlay();
+}
+function hideCallOverlay(){
+  $id('call-overlay').classList.remove('show');
+  $id('call-overlay').innerHTML='';
+}
 function renderCallOverlay(){
   const c=state.call,ov=$id('call-overlay'),isVideo=c.type==='video';
-  const incoming=c.ringing&&c.direction==='in',outgoing=c.ringing&&c.direction==='out';
+  const incoming=c.ringing&&c.direction==='in';
   let visual;
   if(isVideo){
     const bg=state.appearance.videoCallBg;
@@ -949,12 +1124,6 @@ function renderCallOverlay(){
   }else{
     $id('cb-cancel').addEventListener('click',()=>{state.call=emptyCall();save();hideCallOverlay()});
   }
-}
-function tickCall(){
-  const c=state.call;
-  if(!c.active)return;
-  const t=$id('call-timer');
-  if(t)t.textContent=fmtDur(Date.now()-c.startTime);
 }/* ============ 弹层 ============ */
 const modalRoot=$id('modal-root');
 function closeModal(){modalRoot.innerHTML=''}
@@ -963,50 +1132,69 @@ function openSheet(items){
     +items.map((it,i)=>'<button type="button" class="sheet-item '+(it.danger?'danger':'')+'" data-i="'+i+'">'+(it.icon||'')+'<span>'+esc(it.label)+'</span></button>').join('')
     +'<button type="button" class="sheet-item cancel" data-close>取消</button></div>';
   qsa('.sheet-item[data-i]',modalRoot).forEach(b=>b.addEventListener('click',()=>{
-    const it=items[+b.dataset.i];closeModal();if(it.action)it.action();
+    const it=items[+b.dataset.i];
+    closeModal();
+    if(it.action)it.action();
   }));
   qsa('[data-close]',modalRoot).forEach(el=>el.addEventListener('click',closeModal));
 }
 function openDialog(o){
   modalRoot.innerHTML='<div class="overlay"></div><div class="dialog"><div class="dialog-title">'+o.title+'</div><div class="dialog-body">'+o.content+'</div><div class="dialog-btns">'
-    +o.buttons.map((b,i)=>'<button type="button" class="dialog-btn '+(b.primary?'primary':'')+' '+(b.danger?'danger':'')+'" data-i="'+i+'">'+b.label+'</button>').join('')+'</div></div>';
+    +o.buttons.map((b,i)=>'<button type="button" class="dialog-btn '+(b.primary?'primary':'')+' '+(b.danger?'danger':'')+'" data-i="'+i+'">'+b.label+'</button>').join('')
+    +'</div></div>';
   qsa('.dialog-btn',modalRoot).forEach(btn=>btn.addEventListener('click',()=>{
     const b=o.buttons[+btn.dataset.i];
-    if(b.action)b.action(closeModal);else closeModal();
+    if(b.action)b.action(closeModal);
+    else closeModal();
   }));
 }
-function pickImage(max=900,q=.78){
+function pickImage(max,q){
+  max=max||900;q=q||.78;
   return new Promise(res=>{
-    const inp=document.createElement('input');inp.type='file';inp.accept='image/*';
-    let done=false;
-    inp.onchange=async()=>{if(done)return;done=true;const f=inp.files[0];if(!f)return res(null);res(await compressImage(f,max,q))};
-    window.addEventListener('focus',()=>setTimeout(()=>{if(!done){done=true;res(null)}},700),{once:true});
+    let settled=false;
+    const inp=document.createElement('input');
+    inp.type='file';inp.accept='image/*';
+    inp.onchange=async ()=>{
+      if(settled)return;settled=true;
+      const f=inp.files&&inp.files[0];
+      if(!f){res(null);return}
+      res(await compressImage(f,max,q));
+    };
+    window.addEventListener('focus',function once(){
+      setTimeout(()=>{if(!settled){settled=true;res(null)}},1200);
+    },{once:true});
     inp.click();
   });
 }
 
 /* ============ 字卡库 ============ */
-let cardsUI={search:'',group:'全部',sort:'timeDesc',batch:false,selected:new Set()};
-const sortedGroups=()=>[...new Set(state.cardLibrary.cards.map(c=>c.group))].filter(g=>g!=='默认').sort((a,b)=>a.localeCompare(b,'zh')).length
-  ?['默认'].concat([...new Set(state.cardLibrary.cards.map(c=>c.group))].filter(g=>g!=='默认').sort((a,b)=>a.localeCompare(b,'zh')))
-  :['默认'];
+const cardsUI={search:'',group:'全部',sort:'timeDesc',batch:false,selected:new Set()};
+function sortedGroups(){
+  const all=[...new Set(state.cardLibrary.cards.map(c=>c.group))];
+  const def=all.indexOf('默认')>=0?'默认':null;
+  const rest=all.filter(g=>g!=='默认').sort((a,b)=>a.localeCompare(b,'zh'));
+  return (def?[def]:[]).concat(rest);
+}
 function addCard(text,group,image){
   group=group||'默认';
-  if(image)state.cardLibrary.cards.push({id:uid(),text:text||'',group,blocked:false,created:Date.now(),image});
-  else{
-    const t=(text||'').trim();if(!t)return false;
-    if(state.cardLibrary.cards.some(c=>c.text===t&&c.group===group&&!c.image))return false;
-    state.cardLibrary.cards.push({id:uid(),text:t,group,blocked:false,created:Date.now()});
+  if(image){
+    state.cardLibrary.cards.push({id:uid(),text:text||'',group:group,blocked:false,created:Date.now(),image:image});
+    save();return true;
   }
+  const t=(text||'').trim();
+  if(!t)return false;
+  if(state.cardLibrary.cards.some(c=>!c.image&&c.text===t&&c.group===group))return false;
+  state.cardLibrary.cards.push({id:uid(),text:t,group:group,blocked:false,created:Date.now()});
   save();return true;
 }
 function parseCardsTxt(txt){
   let group='默认';const out=[];
   txt.split(/\r?\n/).forEach(line=>{
-    line=line.trim();if(!line)return;
+    line=line.trim();
+    if(!line)return;
     const m=line.match(/^【(.+?)】$/);
     if(m){group=m[1].trim()||'默认';return}
-    out.push({text:line,group});
+    out.push({text:line,group:group});
   });
   return out;
 }
@@ -1015,7 +1203,8 @@ function dedupeCards(){
   state.cardLibrary.cards=state.cardLibrary.cards.filter(c=>{
     if(c.image)return true;
     const k=c.group+'\u0000'+c.text;
-    if(seen.has(k))return false;seen.add(k);return true;
+    if(seen.has(k))return false;
+    seen.add(k);return true;
   });
 }
 function renderCards(){
@@ -1023,7 +1212,8 @@ function renderCards(){
   const groups=sortedGroups();
   el.innerHTML='<header class="topbar"><button type="button" class="icon-btn" data-back>'+ICONS.back+'</button><div class="topbar-title">字卡</div>'
     +'<button type="button" class="icon-btn" id="cards-menu">'+ICONS.menu+'</button></header>'
-    +'<div class="cards-search"><span class="search-ic">'+ICONS.search+'</span><input id="cards-search-input" placeholder="搜索" value="'+esc(cardsUI.search)+'">'
+    +'<div class="cards-search"><span class="search-ic">'+ICONS.search+'</span>'
+    +'<input id="cards-search-input" placeholder="搜索" value="'+esc(cardsUI.search)+'">'
     +'<button type="button" class="icon-btn" id="cards-sort">'+ICONS.sort+'</button>'
     +'<button type="button" class="icon-btn '+(cardsUI.batch?'on':'')+'" id="cards-batch">'+ICONS.check+'</button></div>'
     +'<div class="chips" id="cards-groups"></div>'
@@ -1031,45 +1221,82 @@ function renderCards(){
     +(cardsUI.batch?'<div class="batch-bar"><button type="button" class="btn" id="b-move">'+ICONS.move+'</button><button type="button" class="btn" id="b-block">屏蔽</button><button type="button" class="btn danger" id="b-del">删除</button></div>':'')
     +'<button type="button" class="fab" id="cards-add">'+ICONS.plus+'</button>';
   $id('cards-groups').innerHTML='<button type="button" class="chip '+(cardsUI.group==='全部'?'on':'')+'" data-g="全部">全部</button>'
-    +groups.map(g=>'<button type="button" class="chip '+(cardsUI.group===g?'on':'')+'" data-g="'+esc(g)+'">'+(state.cardLibrary.blockedGroups.includes(g)?'⊘ ':'')+esc(g)+'</button>').join('')
+    +groups.map(g=>'<button type="button" class="chip '+(cardsUI.group===g?'on':'')+'" data-g="'+esc(g)+'">'
+      +(state.cardLibrary.blockedGroups.includes(g)?'⊘ ':'')+esc(g)+'</button>').join('')
     +'<button type="button" class="chip chip-manage" id="groups-manage">分组</button>';
   $id('cards-menu').addEventListener('click',()=>openSheet([
     {label:'批量添加',icon:ICONS.plus,action:openBatchAdd},
-    {label:'导入 txt',icon:ICONS.inbox,action:()=>{const inp=document.createElement('input');inp.type='file';inp.accept='.txt,text/plain';inp.onchange=e=>{const f=e.target.files[0];if(!f)return;const fr=new FileReader();fr.onload=()=>{parseCardsTxt(fr.result).forEach(p=>addCard(p.text,p.group));renderCards();toast('已导入')};fr.readAsText(f)};inp.click()}},
+    {label:'导入 txt',icon:ICONS.inbox,action:()=>{
+      const inp=document.createElement('input');
+      inp.type='file';inp.accept='.txt,text/plain';
+      inp.onchange=e=>{
+        const f=e.target.files[0];if(!f)return;
+        const fr=new FileReader();
+        fr.onload=()=>{parseCardsTxt(fr.result).forEach(p=>addCard(p.text,p.group));renderCards();toast('已导入')};
+        fr.readAsText(f);
+      };
+      inp.click();
+    }},
     {label:'导出 txt',icon:ICONS.pen,action:exportCardsTxt},
     {label:'自动去重',icon:ICONS.check,action:()=>{dedupeCards();save();renderCards();toast('已去重')}},
     {label:'管理分组',icon:ICONS.move,action:openGroupManage}
   ]));
   $id('cards-sort').addEventListener('click',()=>{
     cardsUI.sort=cardsUI.sort==='timeDesc'?'timeAsc':cardsUI.sort==='timeAsc'?'alpha':'timeDesc';
-    renderCardList();toast(cardsUI.sort==='alpha'?'按内容排序':cardsUI.sort==='timeAsc'?'按时间正序':'按时间倒序');
+    renderCardList();
+    toast(cardsUI.sort==='alpha'?'按内容排序':cardsUI.sort==='timeAsc'?'按时间正序':'按时间倒序');
   });
-  $id('cards-batch').addEventListener('click',()=>{cardsUI.batch=!cardsUI.batch;cardsUI.selected.clear();renderCards()});
+  $id('cards-batch').addEventListener('click',()=>{
+    cardsUI.batch=!cardsUI.batch;cardsUI.selected.clear();renderCards();
+  });
   $id('cards-add').addEventListener('click',()=>openAddCard(''));
   $id('groups-manage').addEventListener('click',openGroupManage);
   $id('cards-search-input').addEventListener('input',e=>{cardsUI.search=e.target.value;renderCardList()});
-  qsa('.chip[data-g]',el).forEach(c=>c.addEventListener('click',()=>{cardsUI.group=c.dataset.g;cardsUI.selected.clear();renderCards()}));
-  const bb=$id('b-move');if(bb)bb.addEventListener('click',openMoveCards);
-  const bbl=$id('b-block');if(bbl)bbl.addEventListener('click',()=>{cardsUI.selected.forEach(id=>{const c=state.cardLibrary.cards.find(x=>x.id===id);if(c)c.blocked=true});cardsUI.selected.clear();cardsUI.batch=false;save();renderCards()});
-  const bd=$id('b-del');if(bd)bd.addEventListener('click',()=>{state.cardLibrary.cards=state.cardLibrary.cards.filter(x=>!cardsUI.selected.has(x.id));cardsUI.selected.clear();cardsUI.batch=false;save();renderCards()});
+  qsa('.chip[data-g]',el).forEach(c=>c.addEventListener('click',()=>{
+    cardsUI.group=c.dataset.g;cardsUI.selected.clear();renderCards();
+  }));
+  const bm=$id('b-move');if(bm)bm.addEventListener('click',openMoveCards);
+  const bb=$id('b-block');if(bb)bb.addEventListener('click',()=>{
+    cardsUI.selected.forEach(id=>{const c=state.cardLibrary.cards.find(x=>x.id===id);if(c)c.blocked=true});
+    cardsUI.selected.clear();cardsUI.batch=false;save();renderCards();
+  });
+  const bdel=$id('b-del');if(bdel)bdel.addEventListener('click',()=>{
+    state.cardLibrary.cards=state.cardLibrary.cards.filter(x=>!cardsUI.selected.has(x.id));
+    cardsUI.selected.clear();cardsUI.batch=false;save();renderCards();
+  });
   $id('cards-list').addEventListener('click',e=>{
     const row=e.target.closest('.card-row');if(!row)return;
     const id=row.dataset.id;
-    if(e.target.closest('.row-block')){const c=state.cardLibrary.cards.find(x=>x.id===id);if(c){c.blocked=!c.blocked;save();renderCardList()}return}
-    if(e.target.closest('.row-del')){state.cardLibrary.cards=state.cardLibrary.cards.filter(x=>x.id!==id);save();renderCardList();return}
-    if(cardsUI.batch){cardsUI.selected.has(id)?cardsUI.selected.delete(id):cardsUI.selected.add(id);renderCardList()}
+    if(e.target.closest('.row-block')){
+      const c=state.cardLibrary.cards.find(x=>x.id===id);
+      if(c){c.blocked=!c.blocked;save();renderCardList()}
+      return;
+    }
+    if(e.target.closest('.row-del')){
+      state.cardLibrary.cards=state.cardLibrary.cards.filter(x=>x.id!==id);
+      save();renderCardList();return;
+    }
+    if(cardsUI.batch){
+      if(cardsUI.selected.has(id))cardsUI.selected.delete(id);
+      else cardsUI.selected.add(id);
+      renderCardList();
+    }
   });
   renderCardList();
 }
 function renderCardList(){
   const listEl=$id('cards-list');if(!listEl)return;
   const q=cardsUI.search.trim().toLowerCase();
-  let cards=state.cardLibrary.cards.filter(c=>{
+  const cards=state.cardLibrary.cards.filter(c=>{
     if(cardsUI.group!=='全部'&&c.group!==cardsUI.group)return false;
     if(q&&!(c.text||'').toLowerCase().includes(q))return false;
     return true;
   });
-  cards.sort((a,b)=>cardsUI.sort==='timeAsc'?a.created-b.created:cardsUI.sort==='alpha'?(a.text||'').localeCompare(b.text||'','zh'):b.created-a.created);
+  cards.sort((a,b)=>{
+    if(cardsUI.sort==='timeAsc')return a.created-b.created;
+    if(cardsUI.sort==='alpha')return (a.text||'').localeCompare(b.text||'','zh');
+    return b.created-a.created;
+  });
   if(!cards.length){listEl.innerHTML='<div class="empty">还没有字卡</div>';return}
   listEl.innerHTML='';
   const push=(c,showGroup)=>{
@@ -1078,15 +1305,19 @@ function renderCardList(){
     d.dataset.id=c.id;
     d.innerHTML=(cardsUI.batch?'<span class="row-check">'+(cardsUI.selected.has(c.id)?ICONS.check:'')+'</span>':'')
       +'<div class="row-main">'+(c.image?'<img class="row-thumb" src="'+c.image+'">':'')
-      +'<div><div class="row-text">'+esc(c.text||(c.image?'[图片字卡]':''))+'</div>'+(showGroup?'<div class="row-group">'+esc(c.group)+'</div>':'')+'</div></div>'
+      +'<div><div class="row-text">'+esc(c.text||(c.image?'[图片字卡]':''))+'</div>'
+      +(showGroup?'<div class="row-group">'+esc(c.group)+'</div>':'')+'</div></div>'
       +'<button type="button" class="icon-btn row-block">'+(c.blocked?ICONS.eyeOff:ICONS.eye)+'</button>'
       +(cardsUI.batch?'':'<button type="button" class="icon-btn row-del">'+ICONS.trash+'</button>');
     listEl.appendChild(d);
   };
   if(cardsUI.group==='全部'){
     sortedGroups().forEach(g=>{
-      const gc=cards.filter(c=>c.group===g);if(!gc.length)return;
-      const h=document.createElement('div');h.className='cards-group-head';h.textContent=g+' · '+gc.length;listEl.appendChild(h);
+      const gc=cards.filter(c=>c.group===g);
+      if(!gc.length)return;
+      const h=document.createElement('div');
+      h.className='cards-group-head';h.textContent=g+' · '+gc.length;
+      listEl.appendChild(h);
       gc.forEach(c=>push(c,true));
     });
   }else cards.forEach(c=>push(c,false));
@@ -1094,43 +1325,56 @@ function renderCardList(){
 function openAddCard(preset,presetImg){
   const groups=sortedGroups();
   let chosenImg=presetImg||null;
-  openDialog({title:'添加字卡',content:
-    '<textarea id="ac-text" rows="3" placeholder="内容">'+esc(preset||'')+'</textarea>'
-    +'<select id="ac-group">'+groups.map(g=>'<option value="'+esc(g)+'">'+esc(g)+'</option>').join('')+'</select>'
-    +'<input id="ac-newgroup" placeholder="新分组（可选）">'
-    +'<button type="button" class="btn small" id="ac-img">'+(chosenImg?'已选择图片，点击更换':'选择图片（可选）')+'</button>',
-  buttons:[{label:'取消'},{label:'添加',primary:true,action:close=>{
-    const text=modalRoot.querySelector('#ac-text').value.trim();
-    const ng=modalRoot.querySelector('#ac-newgroup').value.trim();
-    const g=ng||modalRoot.querySelector('#ac-group').value||'默认';
-    if(!text&&!chosenImg){toast('请填写内容');return}
-    addCard(text,g,chosenImg);close();renderCards();
-  }}]});
+  openDialog({
+    title:'添加字卡',
+    content:'<textarea id="ac-text" rows="3" placeholder="内容">'+esc(preset||'')+'</textarea>'
+      +'<select id="ac-group">'+groups.map(g=>'<option value="'+esc(g)+'">'+esc(g)+'</option>').join('')+'</select>'
+      +'<input id="ac-newgroup" placeholder="新分组（可选）">'
+      +'<button type="button" class="btn small" id="ac-img">'+(chosenImg?'已选择图片，点击更换':'选择图片（可选）')+'</button>',
+    buttons:[{label:'取消'},{label:'添加',primary:true,action:close=>{
+      const text=modalRoot.querySelector('#ac-text').value.trim();
+      const ng=modalRoot.querySelector('#ac-newgroup').value.trim();
+      const g=ng||modalRoot.querySelector('#ac-group').value||'默认';
+      if(!text&&!chosenImg){toast('请填写内容');return}
+      addCard(text,g,chosenImg);close();renderCards();
+    }}]
+  });
   $id('ac-img').addEventListener('click',async()=>{
     const src=await pickImage(700,.75);
     if(src){chosenImg=src;$id('ac-img').textContent='已选择图片，点击更换'}
   });
 }
-function pickImageForCard(){pickImage(700,.75).then(src=>{if(src)openAddCard('',src)})}
+function pickImageForCard(){
+  pickImage(700,.75).then(src=>{if(src)openAddCard('',src)});
+}
 function openBatchAdd(){
-  openDialog({title:'批量添加',content:'<textarea id="ba-text" rows="10" placeholder="【分组名称】&#10;内容一&#10;内容二&#10;&#10;【另一组】&#10;内容三"></textarea>',
-  buttons:[{label:'取消'},{label:'添加',primary:true,action:close=>{
-    const items=parseCardsTxt(modalRoot.querySelector('#ba-text').value);
-    if(!items.length){toast('没有可添加内容');return}
-    items.forEach(p=>addCard(p.text,p.group));close();renderCards();toast('已添加 '+items.length+' 条');
-  }}]});
+  openDialog({
+    title:'批量添加',
+    content:'<textarea id="ba-text" rows="10" placeholder="【分组名称】&#10;内容一&#10;内容二&#10;&#10;【另一组】&#10;内容三"></textarea>',
+    buttons:[{label:'取消'},{label:'添加',primary:true,action:close=>{
+      const items=parseCardsTxt(modalRoot.querySelector('#ba-text').value);
+      if(!items.length){toast('没有可添加内容');return}
+      items.forEach(p=>addCard(p.text,p.group));
+      close();renderCards();toast('已添加 '+items.length+' 条');
+    }}]
+  });
 }
 function openGroupManage(){
   const all=[...new Set(state.cardLibrary.cards.map(c=>c.group).concat(state.cardLibrary.blockedGroups))].sort((a,b)=>a.localeCompare(b,'zh'));
-  openDialog({title:'分组管理',content:all.length?all.map(g=>{
-    const blocked=state.cardLibrary.blockedGroups.includes(g);
-    return '<div class="grow"><div class="grow-name">'+esc(g)+'</div>'
-      +'<button type="button" class="btn small" data-gblock="'+esc(g)+'">'+(blocked?'解除':'屏蔽')+'</button>'
-      +'<button type="button" class="btn small danger" data-gdel="'+esc(g)+'">删除</button></div>';
-  }).join(''):'<div class="empty">暂无分组</div>',buttons:[{label:'完成',primary:true}]});
+  openDialog({
+    title:'分组管理',
+    content:all.length?all.map(g=>{
+      const blocked=state.cardLibrary.blockedGroups.includes(g);
+      return '<div class="grow"><div class="grow-name">'+esc(g)+'</div>'
+        +'<button type="button" class="btn small" data-gblock="'+esc(g)+'">'+(blocked?'解除':'屏蔽')+'</button>'
+        +'<button type="button" class="btn small danger" data-gdel="'+esc(g)+'">删除</button></div>';
+    }).join(''):'<div class="empty">暂无分组</div>',
+    buttons:[{label:'完成',primary:true}]
+  });
   qsa('[data-gblock]',modalRoot).forEach(b=>b.addEventListener('click',()=>{
     const g=b.dataset.gblock,i=state.cardLibrary.blockedGroups.indexOf(g);
-    i>=0?state.cardLibrary.blockedGroups.splice(i,1):state.cardLibrary.blockedGroups.push(g);
+    if(i>=0)state.cardLibrary.blockedGroups.splice(i,1);
+    else state.cardLibrary.blockedGroups.push(g);
     save();openGroupManage();renderCardList();
   }));
   qsa('[data-gdel]',modalRoot).forEach(b=>b.addEventListener('click',()=>{
@@ -1143,20 +1387,25 @@ function openGroupManage(){
 function openMoveCards(){
   if(!cardsUI.selected.size){toast('请先选择字卡');return}
   const groups=sortedGroups();
-  openDialog({title:'移动到分组',content:'<select id="mv-group">'+groups.map(g=>'<option value="'+esc(g)+'">'+esc(g)+'</option>').join('')+'</select><input id="mv-new" placeholder="新分组（可选）">',
-  buttons:[{label:'取消'},{label:'移动',primary:true,action:close=>{
-    const g=modalRoot.querySelector('#mv-new').value.trim()||modalRoot.querySelector('#mv-group').value;
-    if(!g)return;
-    cardsUI.selected.forEach(id=>{const c=state.cardLibrary.cards.find(x=>x.id===id);if(c)c.group=g});
-    cardsUI.selected.clear();cardsUI.batch=false;save();close();renderCards();
-  }}]});
+  openDialog({
+    title:'移动到分组',
+    content:'<select id="mv-group">'+groups.map(g=>'<option value="'+esc(g)+'">'+esc(g)+'</option>').join('')+'</select><input id="mv-new" placeholder="新分组（可选）">',
+    buttons:[{label:'取消'},{label:'移动',primary:true,action:close=>{
+      const g=modalRoot.querySelector('#mv-new').value.trim()||modalRoot.querySelector('#mv-group').value;
+      if(!g)return;
+      cardsUI.selected.forEach(id=>{const c=state.cardLibrary.cards.find(x=>x.id===id);if(c)c.group=g});
+      cardsUI.selected.clear();cardsUI.batch=false;save();close();renderCards();
+    }}]
+  });
 }
 function exportCardsTxt(){
   const lines=[];
   sortedGroups().forEach(g=>{
     const cs=state.cardLibrary.cards.filter(c=>c.group===g&&!c.image);
     if(!cs.length)return;
-    lines.push('【'+g+'】');cs.forEach(c=>lines.push(c.text));lines.push('');
+    lines.push('【'+g+'】');
+    cs.forEach(c=>lines.push(c.text));
+    lines.push('');
   });
   if(!lines.length){toast('没有文字字卡可导出');return}
   download('字卡库.txt',lines.join('\n'),'text/plain;charset=utf-8');
@@ -1165,26 +1414,32 @@ function exportCardsTxt(){
 /* ============ 陪伴 ============ */
 let compLeaveTimer=null;
 function renderCompanion(){
+  if(state.companion.active){renderCompanionActive();return}
   const el=$id('screen-companion');
-  if(state.companion.active)return renderCompanionActive();
   el.innerHTML='<header class="topbar"><button type="button" class="icon-btn" data-back>'+ICONS.back+'</button><div class="topbar-title">陪伴</div><span class="topbar-spacer"></span></header>'
     +'<div class="scroll"><section><h3>选择场景</h3><div class="scene-grid">'
     +Object.keys(SCENES).map(k=>{
       const s=SCENES[k],img=state.appearance.sceneBg[k];
-      return '<div class="scene-card" data-scene="'+k+'" style="background-image:'+(img?'url(\''+img+'\')':'none')+';background-color:'+(img?'#555':'var(--app-color)')+'"><div><div class="sc-name">'+s.name+'</div><div class="sc-sub">'+s.sub+'</div></div></div>';
+      return '<div class="scene-card" data-scene="'+k+'" style="background-image:'+(img?'url(\''+img+'\')':'none')+';background-color:'+(img?'#555':'var(--app-color)')+'">'
+        +'<div><div class="sc-name">'+s.name+'</div><div class="sc-sub">'+s.sub+'</div></div></div>';
     }).join('')
     +'</div></section><div style="text-align:center;color:var(--text2);font-size:.82rem">点场景发起邀请，对方也可能随时来邀请你</div></div>';
   qsa('[data-scene]',el).forEach(c=>c.addEventListener('click',()=>chooseCompanion(c.dataset.scene)));
 }
 function chooseCompanion(scene){
-  const s=SCENES[scene],def=scene==='sleep'?480:scene==='work'?45:scene==='study'?25:30;
+  const s=SCENES[scene];
+  const def=scene==='sleep'?480:scene==='work'?45:scene==='study'?25:30;
   modalRoot.innerHTML='<div class="overlay" data-close></div><div class="dialog"><div class="dialog-title">'+s.name+'</div><div class="dialog-body">'
-    +'<div class="seg" style="width:100%;display:flex" id="cp-mode"><button type="button" data-m="countdown" class="on" style="flex:1">倒计时</button><button type="button" data-m="rest" style="flex:1">好好休息</button></div>'
-    +'<input id="cp-min" type="number" value="'+def+'" placeholder="分钟"></div>'
-    +'<div class="dialog-btns"><button type="button" class="dialog-btn" data-close>取消</button><button type="button" class="dialog-btn primary" id="cp-go">发起邀请</button></div></div>';
+    +'<div class="seg" style="width:100%;display:flex" id="cp-mode">'
+      +'<button type="button" data-m="countdown" class="on" style="flex:1">倒计时</button>'
+      +'<button type="button" data-m="rest" style="flex:1">好好休息</button></div>'
+    +'<input id="cp-min" type="number" value="'+def+'">'
+    +'</div><div class="dialog-btns"><button type="button" class="dialog-btn" data-close>取消</button>'
+    +'<button type="button" class="dialog-btn primary" id="cp-go">发起邀请</button></div></div>';
   let mode='countdown';
   qsa('#cp-mode button',modalRoot).forEach(b=>b.addEventListener('click',()=>{
-    mode=b.dataset.m;qsa('#cp-mode button',modalRoot).forEach(x=>x.classList.toggle('on',x===b));
+    mode=b.dataset.m;
+    qsa('#cp-mode button',modalRoot).forEach(x=>x.classList.toggle('on',x===b));
     $id('cp-min').style.display=mode==='countdown'?'':'none';
   }));
   qsa('[data-close]',modalRoot).forEach(x=>x.addEventListener('click',closeModal));
@@ -1198,13 +1453,15 @@ function inviteCompanion(scene,mode,min){
   showWait('等待对方回应…');
   setTimeout(()=>{
     hideWait();
-    if(Math.random()<.15){addSystem('对方拒绝了邀请');toast('对方拒绝了');return}
+    if(Math.random()<.15){
+      addSystem('对方拒绝了邀请');toast('对方拒绝了');return;
+    }
     addSystem('对方接受了邀请');
     startCompanion(scene,mode,min,'me');
   },rnd(1800,4200));
 }
 function startCompanion(scene,mode,min,by){
-  state.companion={active:true,scene,mode,startTime:Date.now(),duration:mode==='countdown'?Math.max(1,min)*60000:0,invitedBy:by};
+  state.companion={active:true,scene:scene,mode:mode,startTime:Date.now(),duration:mode==='countdown'?Math.max(1,min)*60000:0,invitedBy:by};
   save();requestWakeLock();
   if(isOpen('companion'))renderCompanionActive();
   scheduleCompanionLeave();
@@ -1220,9 +1477,11 @@ function scheduleCompanionLeave(){
   },rnd(5,14)*60000);
 }
 function companionLeave(){
-  const s=state.companion;if(!s.active)return;
+  const s=state.companion;
+  if(!s.active)return;
   const line=pick(LEAVE_LINES);
-  const layer=document.createElement('div');layer.className='leave-anim';
+  const layer=document.createElement('div');
+  layer.className='leave-anim';
   layer.innerHTML='<div class="lv-text">'+esc(line)+'</div><div class="lv-sub">对方离开了</div>';
   document.body.appendChild(layer);
   setTimeout(()=>layer.remove(),3800);
@@ -1250,15 +1509,18 @@ function renderCompanionActive(){
     +'<div class="comp-inner"><div class="comp-scene-name">'+sc.name+'</div>'
     +'<div class="comp-timer" id="comp-timer">--:--</div>'
     +'<div class="comp-hint" id="comp-hint">'+(s.mode==='countdown'?'剩余时间':'已经陪伴')+'</div>'
-    +'<div class="comp-actions"><button type="button" class="btn" id="comp-chat">去聊天</button><button type="button" class="btn end" id="comp-end">结束陪伴</button></div>'
+    +'<div class="comp-actions"><button type="button" class="btn" id="comp-chat">去聊天</button>'
+    +'<button type="button" class="btn end" id="comp-end">结束陪伴</button></div>'
     +'</div></div>';
   $id('comp-chat').addEventListener('click',()=>openApp('chat'));
   $id('comp-end').addEventListener('click',()=>endCompanion(false));
   updateCompTimer();
 }
 function updateCompTimer(fromTick){
-  const s=state.companion;if(!s.active)return;
-  const t=$id('comp-timer');if(!t)return;
+  const s=state.companion;
+  if(!s.active)return;
+  const t=$id('comp-timer');
+  if(!t)return;
   const passed=Date.now()-s.startTime;
   if(s.mode==='countdown'){
     const left=s.duration-passed;
@@ -1268,7 +1530,9 @@ function updateCompTimer(fromTick){
       return;
     }
     t.textContent=fmtDur(left);
-  }else t.textContent=fmtDur(passed);
+  }else{
+    t.textContent=fmtDur(passed);
+  }
 }
 function incomingCompanionInvite(){
   if(state.companion.active||state.call.active||state.call.ringing)return;
@@ -1276,16 +1540,21 @@ function incomingCompanionInvite(){
   const mode=Math.random()<.65?'countdown':'rest';
   const min=rnd(15,60);
   let handled=false;
-  modalRoot.innerHTML='<div class="overlay"></div><div class="dialog"><div class="dialog-title">'+SCENES[scene].name+'</div><div class="dialog-body" style="text-align:center;color:var(--text2)">'
-    +esc(state.profile.name)+'邀请你'+SCENES[scene].name+'<br>'+(mode==='countdown'?('约'+min+'分钟'):'好好休息模式')+'</div>'
-    +'<div class="dialog-btns"><button type="button" class="dialog-btn" id="ci-reject">拒绝</button><button type="button" class="dialog-btn primary" id="ci-accept">接受</button></div></div>';
+  modalRoot.innerHTML='<div class="overlay"></div><div class="dialog"><div class="dialog-title">'+SCENES[scene].name+'</div>'
+    +'<div class="dialog-body" style="text-align:center;color:var(--text2)">'+esc(state.profile.name)+'邀请你'+SCENES[scene].name
+    +'<br>'+(mode==='countdown'?('约'+min+'分钟'):'好好休息模式')+'</div>'
+    +'<div class="dialog-btns"><button type="button" class="dialog-btn" id="ci-reject">拒绝</button>'
+    +'<button type="button" class="dialog-btn primary" id="ci-accept">接受</button></div></div>';
   notifyMsg('邀请你'+SCENES[scene].name);
   const t=setTimeout(()=>{
-    if(handled)return;handled=true;closeModal();addSystem('你错过了'+SCENES[scene].name+'邀请');
+    if(handled)return;
+    handled=true;closeModal();
+    addSystem('你错过了'+SCENES[scene].name+'邀请');
   },25000);
   $id('ci-accept').addEventListener('click',()=>{
     if(handled)return;handled=true;clearTimeout(t);closeModal();
-    addSystem('你接受了邀请');startCompanion(scene,mode,min,'them');
+    addSystem('你接受了邀请');
+    startCompanion(scene,mode,min,'them');
   });
   $id('ci-reject').addEventListener('click',()=>{
     if(handled)return;handled=true;clearTimeout(t);closeModal();
@@ -1295,9 +1564,13 @@ function incomingCompanionInvite(){
 
 /* ============ 信件 ============ */
 function letterTextFromCards(){
-  const cs=state.cardLibrary.cards.filter(c=>!c.blocked&&!c.image&&!state.cardLibrary.blockedGroups.includes(c.group));
-  const n=rnd(2,4),parts=[];
-  for(let i=0;i<n;i++){const c=cs.length?pick(cs):null;if(c)parts.push(c.text)}
+  const blocked=new Set(state.cardLibrary.blockedGroups);
+  const cs=state.cardLibrary.cards.filter(c=>!c.blocked&&!c.image&&!blocked.has(c.group));
+  const n=rnd(2,4);const parts=[];
+  for(let i=0;i<n;i++){
+    const c=cs.length?pick(cs):null;
+    if(c)parts.push(c.text);
+  }
   if(!parts.length)parts.push('今天也想和你说说话。');
   return parts.join('\n');
 }
@@ -1312,7 +1585,8 @@ function renderLetters(){
   if(!list.length){wrap.innerHTML='<div class="empty">还没有信件</div>';return}
   wrap.innerHTML='';
   list.forEach(l=>{
-    const d=document.createElement('div');d.className='letter-item';
+    const d=document.createElement('div');
+    d.className='letter-item';
     d.innerHTML='<div class="letter-head"><span class="letter-from">'+(l.from==='me'?'我写的':'来自 '+esc(state.profile.name))+'</span>'
       +(l.from==='them'&&!l.read?'<span class="letter-dot"></span>':'')
       +'<span class="letter-from">'+fmtTime(l.time)+'</span></div>'
@@ -1322,31 +1596,51 @@ function renderLetters(){
   });
 }
 function openLetterView(id){
-  const l=state.letters.find(x=>x.id===id);if(!l)return;
+  const l=state.letters.find(x=>x.id===id);
+  if(!l)return;
   if(l.from==='them'&&!l.read){l.read=true;save();renderLetters()}
   const bg=state.appearance.letterBg;
-  openDialog({title:l.from==='me'?'我写的信':'来信',content:'<div class="letter-full" '+(bg?'style="background-image:url(\''+bg+'\');background-size:cover;padding:14px;border-radius:12px"':'')+'>'+esc(l.text)+'</div>',
-  buttons:[{label:'关闭'},{label:l.from==='them'?'回信':'再写一封',primary:true,action:close=>{close();openComposeLetter()}}]});
+  openDialog({
+    title:l.from==='me'?'我写的信':'来信',
+    content:'<div class="letter-full" '+(bg?'style="background-image:url(\''+bg+'\');background-size:cover;padding:14px;border-radius:12px"':'')+'>'+esc(l.text)+'</div>',
+    buttons:[{label:'关闭'},{label:l.from==='them'?'回信':'再写一封',primary:true,action:close=>{close();openComposeLetter()}}]
+  });
 }
 function openComposeLetter(){
-  openDialog({title:'写信',content:'<textarea id="lt-text" rows="8" placeholder="写下想说的话…"></textarea>',
-  buttons:[{label:'取消'},{label:'寄出',primary:true,action:close=>{
-    const text=modalRoot.querySelector('#lt-text').value.trim();if(!text){toast('内容为空');return}
-    state.letters.push({id:uid(),from:'me',text,time:Date.now(),read:true});
-    save();close();addSystem('你写了一封信');if(isOpen('letters'))renderLetters();toast('已寄出');
-  }}]});
+  openDialog({
+    title:'写信',
+    content:'<textarea id="lt-text" rows="8" placeholder="写下想说的话…"></textarea>',
+    buttons:[{label:'取消'},{label:'寄出',primary:true,action:close=>{
+      const text=modalRoot.querySelector('#lt-text').value.trim();
+      if(!text){toast('内容为空');return}
+      state.letters.push({id:uid(),from:'me',text:text,time:Date.now(),read:true});
+      save();close();addSystem('你写了一封信');
+      if(isOpen('letters'))renderLetters();
+      toast('已寄出');
+    }}]
+  });
 }
 function incomingLetter(){
   const text=letterTextFromCards();
-  state.letters.push({id:uid(),from:'them',text,time:Date.now(),read:false});
-  save();addSystem('收到一封来信');notifyMsg('给你写了一封信');
+  state.letters.push({id:uid(),from:'them',text:text,time:Date.now(),read:false});
+  save();addChildLogSafe();
+  function addChildLogSafe(){addSystem('收到一封来信');notifyMsg('给你写了一封信')}
   if(isOpen('letters'))renderLetters();
 }
 
 /* ============ 设置 ============ */
-const row=(label,ctrl)=>'<div class="set-row"><div class="set-label">'+label+'</div><div class="set-ctrl">'+ctrl+'</div></div>';
-const swRow=(label,path,val)=>'<div class="set-row"><div class="set-label">'+label+'</div><div class="set-ctrl"><button type="button" class="switch '+(val?'on':'')+'" data-sw="'+path+'"><span class="knob"></span></button></div></div>';
-const imgRow=(label,key)=>'<div class="set-row"><div class="set-label">'+label+'</div><div class="set-ctrl"><button type="button" class="btn small" data-imgup="'+key+'">上传</button><button type="button" class="btn small" data-imgclear="'+key+'">清除</button></div></div>';
+function row(label,ctrl){
+  return '<div class="set-row"><div class="set-label">'+label+'</div><div class="set-ctrl">'+ctrl+'</div></div>';
+}
+function swRow(label,path,val){
+  return '<div class="set-row"><div class="set-label">'+label+'</div><div class="set-ctrl">'
+    +'<button type="button" class="switch '+(val?'on':'')+'" data-sw="'+path+'"><span class="knob"></span></button></div></div>';
+}
+function imgRow(label,key){
+  return '<div class="set-row"><div class="set-label">'+label+'</div><div class="set-ctrl">'
+    +'<button type="button" class="btn small" data-imgup="'+key+'">上传</button>'
+    +'<button type="button" class="btn small" data-imgclear="'+key+'">清除</button></div></div>';
+}
 function renderSettings(){
   const a=state.appearance,f=state.features;
   const el=$id('screen-settings');
@@ -1354,11 +1648,13 @@ function renderSettings(){
   +'<div class="scroll">'
   +'<section><h3>资料</h3><div class="card">'
     +row('名称','<input id="set-name" type="text" value="'+esc(state.profile.name)+'">')
-    +'<div class="set-row"><div class="set-label">头像</div><div class="set-ctrl"><button type="button" class="btn small" data-avatarup="1">上传</button><button type="button" class="btn small" data-avatarclear="1">清除</button></div></div>'
+    +'<div class="set-row"><div class="set-label">头像</div><div class="set-ctrl">'
+      +'<button type="button" class="btn small" data-avatarup="1">上传</button>'
+      +'<button type="button" class="btn small" data-avatarclear="1">清除</button></div></div>'
   +'</div></section>'
   +'<section><h3>主题与字体</h3><div class="card">'
     +'<div class="set-row"><div class="set-label">主题</div><div class="set-ctrl"><div class="seg" id="set-theme">'
-      +['auto:自动','light:浅色','dark:深色'].map(x=>{const v=x.split(':')[0];return '<button type="button" data-v="'+v+'" class="'+(a.theme===v?'on':'')+'">'+x.split(':')[1]+'</button>'}).join('')
+      +[['auto','自动'],['light','浅色'],['dark','深色']].map(p=>'<button type="button" data-v="'+p[0]+'" class="'+(a.theme===p[0]?'on':'')+'">'+p[1]+'</button>').join('')
     +'</div></div></div>'
     +row('字体','<input id="set-font" type="text" value="'+esc(a.fontFamily)+'">')
     +row('字体URL','<input id="set-fonturl" type="text" value="'+esc(a.fontUrl)+'">')
@@ -1371,7 +1667,7 @@ function renderSettings(){
     +'<div class="set-row"><div class="set-label">圆角</div><div class="set-ctrl"><input id="set-radius" type="range" min="4" max="26" step="1" value="'+a.bubbleRadius+'"><b id="v-radius">'+a.bubbleRadius+'</b></div></div>'
     +'<div class="set-row col"><div class="set-label">气泡CSS</div><textarea id="set-bubblecss" rows="3" placeholder=".bubble{...}">'+esc(a.bubbleCSS)+'</textarea></div>'
   +'</div></section>'
-  +'<section><h3>主页</h3><div class="card">'
+  +'<section><h3>主屏幕</h3><div class="card">'
     +imgRow('主页背景','homeBg')
     +row('背景色','<input id="set-homebgcolor" type="color" value="'+a.homeBgColor+'">')
     +row('文字色','<input id="set-hometextcolor" type="color" value="'+a.homeTextColor+'">')
@@ -1385,12 +1681,17 @@ function renderSettings(){
     +row('点缀色','<input id="set-splashac" type="color" value="'+a.splashAccentColor+'">')
   +'</div></section>'
   +'<section><h3>聊天背景</h3><div class="card">'+imgRow('聊天背景','background')+'</div></section>'
-  +'<section><h3>通话 / 信件</h3><div class="card">'+imgRow('视频通话画面','videoCallBg')+imgRow('信件纸背景','letterBg')+'</div></section>'
+  +'<section><h3>通话 / 信件</h3><div class="card">'
+    +imgRow('视频通话画面','videoCallBg')
+    +imgRow('信件纸背景','letterBg')
+  +'</div></section>'
   +'<section><h3>陪伴背景</h3><div class="card">'
     +Object.keys(SCENES).map(k=>imgRow(SCENES[k].name,'sceneBg.'+k)).join('')
   +'</div></section>'
   +'<section><h3>输入区图标</h3><div class="card">'
-    +imgRow('视频通话','iconVideo')+imgRow('表情包','iconEmoji')+imgRow('图片上传','iconImage')
+    +imgRow('视频通话','iconVideo')
+    +imgRow('表情包','iconEmoji')
+    +imgRow('图片上传','iconImage')
   +'</div></section>'
   +'<section><h3>显示</h3><div class="card">'
     +swRow('显示名称','appearance.showName',a.showName)
@@ -1400,15 +1701,22 @@ function renderSettings(){
     +row('已读文字','<input id="set-readtext" type="text" value="'+esc(a.readText)+'">')
   +'</div></section>'
   +'<section><h3>回复</h3><div class="card">'
-    +'<div class="set-row"><div class="set-label">回复条数</div><div class="set-ctrl two"><input id="set-rmin" type="number" min="1" max="10" value="'+f.replyMin+'"><span>—</span><input id="set-rmax" type="number" min="1" max="10" value="'+f.replyMax+'"></div></div>'
-    +'<div class="set-row"><div class="set-label">回复延迟(秒)</div><div class="set-ctrl two"><input id="set-dmin" type="number" min="0" max="300" value="'+f.delayMin+'"><span>—</span><input id="set-dmax" type="number" min="0" max="300" value="'+f.delayMax+'"></div></div>'
+    +'<div class="set-row"><div class="set-label">回复条数</div><div class="set-ctrl two">'
+      +'<input id="set-rmin" type="number" min="1" max="10" value="'+f.replyMin+'"><span>—</span>'
+      +'<input id="set-rmax" type="number" min="1" max="10" value="'+f.replyMax+'"></div></div>'
+    +'<div class="set-row"><div class="set-label">回复延迟(秒)</div><div class="set-ctrl two">'
+      +'<input id="set-dmin" type="number" min="0" max="300" value="'+f.delayMin+'"><span>—</span>'
+      +'<input id="set-dmax" type="number" min="0" max="300" value="'+f.delayMax+'"></div></div>'
     +swRow('已读不回','features.readNoReply',f.readNoReply)
-    +'<div class="set-row"><div class="set-label">不回概率</div><div class="set-ctrl"><input id="set-rnr" type="range" min="0" max="100" value="'+f.readNoReplyProb+'"><b id="v-rnr">'+f.readNoReplyProb+'%</b></div></div>'
+    +'<div class="set-row"><div class="set-label">不回概率</div><div class="set-ctrl">'
+      +'<input id="set-rnr" type="range" min="0" max="100" value="'+f.readNoReplyProb+'"><b id="v-rnr">'+f.readNoReplyProb+'%</b></div></div>'
     +swRow('引用回复','features.quote',f.quote)
     +swRow('连句','features.multiSentence',f.multiSentence)
     +row('连句分隔符','<input id="set-seps" type="text" value="'+esc(f.separators)+'">')
     +row('输入中文字','<input id="set-typing" type="text" value="'+esc(f.typingText)+'">')
-    +'<div class="set-row"><div class="set-label">主动间隔(分)</div><div class="set-ctrl two"><input id="set-pmin" type="number" min="1" max="1440" value="'+f.proactiveMin+'"><span>—</span><input id="set-pmax" type="number" min="1" max="1440" value="'+f.proactiveMax+'"></div></div>'
+    +'<div class="set-row"><div class="set-label">主动间隔(分)</div><div class="set-ctrl two">'
+      +'<input id="set-pmin" type="number" min="1" max="1440" value="'+f.proactiveMin+'"><span>—</span>'
+      +'<input id="set-pmax" type="number" min="1" max="1440" value="'+f.proactiveMax+'"></div></div>'
     +swRow('随机事件（来电/拍一拍/邀请）','features.randomEvent',f.randomEvent)
     +swRow('屏幕常亮（安卓）','features.keepAwake',f.keepAwake)
   +'</div></section>'
@@ -1421,69 +1729,89 @@ function afterSet(path){
   if(isOpen('chat')&&path&&path.indexOf('appearance')===0)renderChat();
 }
 function bindSettings(){
-  const el=$id('screen-settings'),B=id=>$id(id);
-  el.addEventListener('click',async e=>{
-    const sw=e.target.closest('[data-sw]');
-    if(sw){
-      const p=sw.dataset.sw,v=!getPath(p);setPath(p,v);sw.classList.toggle('on',v);
-      if(p==='features.notify'&&v){
-        if(!('Notification' in window)){toast('此浏览器不支持通知');}
-        else if(Notification.permission!=='granted'){
-          const r=await Notification.requestPermission();
-          if(r!=='granted'){setPath(p,false);sw.classList.remove('on');toast('未授权通知')}
-        }
-      }
-      if(p==='features.keepAwake'&&v)requestWakeLock();
-      if(p==='features.keepAwake'&&!v)releaseWakeLock();
-      afterSet(p);return;
-    }
-    const up=e.target.closest('[data-imgup]');
-    if(up){
-      const key=up.dataset.imgup,max=key.indexOf('icon')===0?200:1000;
-      const src=await pickImage(max,.78);
-      if(src){setPath('appearance.'+key,src);save();applyAll();toast('已更新');if(isOpen('chat'))renderChat()}
-      return;
-    }
-    const cl=e.target.closest('[data-imgclear]');
-    if(cl){setPath('appearance.'+cl.dataset.imgclear,'');save();applyAll();toast('已清除');return}
-    const au=e.target.closest('[data-avatarup]');
-    if(au){const src=await pickImage(240,.85);if(src){state.profile.avatar=src;save();if(isOpen('chat'))renderChat();toast('已更新头像')}return}
-    if(e.target.closest('[data-avatarclear]')){state.profile.avatar='';save();toast('已清除');return}
+  const B=id=>$id(id);
+  const on=(id,ev,fn)=>{const e=B(id);if(e)e.addEventListener(ev,fn)};
+  on('set-name','change',e=>{state.profile.name=e.target.value;save();if(isOpen('chat'))renderChat()});
+  on('set-font','change',e=>{state.appearance.fontFamily=e.target.value;afterSet('appearance')});
+  on('set-fonturl','change',e=>{state.appearance.fontUrl=e.target.value.trim();afterSet('appearance')});
+  on('set-fontsize','input',e=>{
+    state.appearance.fontSize=+e.target.value;
+    B('v-fontsize').textContent=e.target.value;
+    applyFont();
   });
-  B('set-name').addEventListener('change',e=>{state.profile.name=e.target.value;save();if(isOpen('chat'))renderChat()});
-  B('set-font').addEventListener('change',e=>{state.appearance.fontFamily=e.target.value;afterSet('appearance')});
-  B('set-fonturl').addEventListener('change',e=>{state.appearance.fontUrl=e.target.value.trim();afterSet('appearance')});
-  B('set-fontsize').addEventListener('input',e=>{state.appearance.fontSize=+e.target.value;B('v-fontsize').textContent=e.target.value;applyFont()});
-  B('set-fontsize').addEventListener('change',()=>save());
-  B('set-panelop').addEventListener('input',e=>{state.appearance.panelOpacity=+e.target.value;B('v-panelop').textContent=e.target.value+'%';applyPanel()});
-  B('set-panelop').addEventListener('change',()=>save());
-  [['set-bmebg','bubbleMeBg'],['set-bmecolor','bubbleMeColor'],['set-bthembg','bubbleThemBg'],['set-bthemcolor','bubbleThemColor']].forEach(([id,k])=>{
-    B(id).addEventListener('input',e=>{state.appearance[k]=e.target.value;applyBubbles();save()});
+  on('set-fontsize','change',()=>save());
+  on('set-panelop','input',e=>{
+    state.appearance.panelOpacity=+e.target.value;
+    B('v-panelop').textContent=e.target.value+'%';
+    applyPanel();
   });
-  B('set-radius').addEventListener('input',e=>{state.appearance.bubbleRadius=+e.target.value;B('v-radius').textContent=e.target.value;applyBubbles()});
-  B('set-radius').addEventListener('change',()=>save());
-  B('set-bubblecss').addEventListener('change',e=>{state.appearance.bubbleCSS=e.target.value;applyBubbles();save()});
-  B('set-homebgcolor').addEventListener('input',e=>{state.appearance.homeBgColor=e.target.value;applyHome();save()});
-  B('set-hometextcolor').addEventListener('input',e=>{state.appearance.homeTextColor=e.target.value;applyHome();save()});
-  B('set-appcolor').addEventListener('input',e=>{state.appearance.appColor=e.target.value;applyHome();save()});
-  B('set-splashtitle').addEventListener('change',e=>{state.appearance.splashTitle=e.target.value;save()});
-  B('set-splashsub').addEventListener('change',e=>{state.appearance.splashSub=e.target.value;save()});
-  B('set-splashbg').addEventListener('input',e=>{state.appearance.splashBg=e.target.value;save()});
-  B('set-splashtc').addEventListener('input',e=>{state.appearance.splashTitleColor=e.target.value;save()});
-  B('set-splashac').addEventListener('input',e=>{state.appearance.splashAccentColor=e.target.value;save()});
-  B('set-readtext').addEventListener('change',e=>{state.appearance.readText=e.target.value;afterSet('appearance');if(isOpen('chat'))renderMessages()});
-  qsa('#set-theme button',el).forEach(b=>b.addEventListener('click',()=>{
-    state.appearance.theme=b.dataset.v;
-    qsa('#set-theme button',el).forEach(x=>x.classList.toggle('on',x===b));
-    afterSet('appearance');
-  }));
-  const num=(id,key)=>B(id).addEventListener('change',e=>{state.features[key]=Math.max(0,+e.target.value||0);save()});
-  num('set-rmin','replyMin');num('set-rmax','replyMax');num('set-dmin','delayMin');num('set-dmax','delayMax');
+  on('set-panelop','change',()=>save());
+  [['set-bmebg','bubbleMeBg'],['set-bmecolor','bubbleMeColor'],['set-bthembg','bubbleThemBg'],['set-bthemcolor','bubbleThemColor']].forEach(p=>{
+    on(p[0],'input',e=>{state.appearance[p[1]]=e.target.value;applyBubbles();save()});
+  });
+  on('set-radius','input',e=>{
+    state.appearance.bubbleRadius=+e.target.value;
+    B('v-radius').textContent=e.target.value;
+    applyBubbles();
+  });
+  on('set-radius','change',()=>save());
+  on('set-bubblecss','change',e=>{state.appearance.bubbleCSS=e.target.value;applyBubbles();save()});
+  on('set-homebgcolor','input',e=>{state.appearance.homeBgColor=e.target.value;applyHome();save()});
+  on('set-hometextcolor','input',e=>{state.appearance.homeTextColor=e.target.value;applyHome();save()});
+  on('set-appcolor','input',e=>{state.appearance.appColor=e.target.value;applyHome();save()});
+  on('set-splashtitle','change',e=>{state.appearance.splashTitle=e.target.value;save()});
+  on('set-splashsub','change',e=>{state.appearance.splashSub=e.target.value;save()});
+  on('set-splashbg','input',e=>{state.appearance.splashBg=e.target.value;save()});
+  on('set-splashtc','input',e=>{state.appearance.splashTitleColor=e.target.value;save()});
+  on('set-splashac','input',e=>{state.appearance.splashAccentColor=e.target.value;save()});
+  on('set-readtext','change',e=>{state.appearance.readText=e.target.value;afterSet('appearance');if(isOpen('chat'))renderMessages()});
+  const num=(id,key)=>on(id,'change',e=>{state.features[key]=Math.max(0,+e.target.value||0);save()});
+  num('set-rmin','replyMin');num('set-rmax','replyMax');
+  num('set-dmin','delayMin');num('set-dmax','delayMax');
   num('set-pmin','proactiveMin');num('set-pmax','proactiveMax');
-  B('set-rnr').addEventListener('input',e=>{state.features.readNoReplyProb=+e.target.value;B('v-rnr').textContent=e.target.value+'%'});
-  B('set-rnr').addEventListener('change',()=>save());
-  B('set-seps').addEventListener('change',e=>{state.features.separators=e.target.value;save()});
-  B('set-typing').addEventListener('change',e=>{state.features.typingText=e.target.value;save()});
+  on('set-rnr','input',e=>{state.features.readNoReplyProb=+e.target.value;B('v-rnr').textContent=e.target.value+'%'});
+  on('set-rnr','change',()=>save());
+  on('set-seps','change',e=>{state.features.separators=e.target.value;save()});
+  on('set-typing','change',e=>{state.features.typingText=e.target.value;save()});
+}
+async function settingsClickHandler(e){
+  const sw=e.target.closest('[data-sw]');
+  if(sw){
+    const p=sw.dataset.sw,v=!getPath(p);
+    setPath(p,v);sw.classList.toggle('on',v);
+    if(p==='features.notify'&&v){
+      if(!('Notification' in window)){toast('此浏览器不支持通知')}
+      else if(Notification.permission!=='granted'){
+        const r=await Notification.requestPermission();
+        if(r!=='granted'){setPath(p,false);sw.classList.remove('on');toast('未授权通知')}
+      }
+    }
+    if(p==='features.keepAwake'){v?requestWakeLock():releaseWakeLock()}
+    afterSet(p);return;
+  }
+  const th=e.target.closest('#set-theme button');
+  if(th){
+    state.appearance.theme=th.dataset.v;
+    qsa('#set-theme button').forEach(x=>x.classList.toggle('on',x===th));
+    afterSet('appearance');return;
+  }
+  const up=e.target.closest('[data-imgup]');
+  if(up){
+    const key=up.dataset.imgup;
+    const max=key.indexOf('icon')===0?200:1000;
+    const src=await pickImage(max,.78);
+    if(src){setPath('appearance.'+key,src);save();applyAll();toast('已更新');if(isOpen('chat'))renderChat()}
+    return;
+  }
+  const cl=e.target.closest('[data-imgclear]');
+  if(cl){setPath('appearance.'+cl.dataset.imgclear,'');save();applyAll();toast('已清除');return}
+  const au=e.target.closest('[data-avatarup]');
+  if(au){
+    const src=await pickImage(240,.85);
+    if(src){state.profile.avatar=src;save();if(isOpen('chat'))renderChat();toast('已更新头像')}
+    return;
+  }
+  if(e.target.closest('[data-avatarclear]')){state.profile.avatar='';save();toast('已清除');return}
 }
 
 /* ============ 音效 App ============ */
@@ -1505,35 +1833,53 @@ function renderSound(){
       +(s.src?'<button type="button" class="icon-btn row-del" data-del="'+s.id+'">'+ICONS.trash+'</button>':'')
     +'</div>').join('')
     +'</div><button type="button" class="btn full" id="sound-add">添加音效</button></section></div>';
-  $id('sound-add').addEventListener('click',()=>{
-    openDialog({title:'添加音效',content:'<input id="snd-name" placeholder="名称"><input id="snd-url" placeholder="音频URL（或选择文件）"><button type="button" class="btn small" id="snd-file-btn">选择音频文件</button>',
-    buttons:[{label:'取消'},{label:'添加',primary:true,action:async close=>{
-      const name=modalRoot.querySelector('#snd-name').value.trim()||'音效';
-      const url=modalRoot.querySelector('#snd-url').value.trim();
-      if(pendingSound){state.sounds.push({id:uid(),name,src:pendingSound});pendingSound=null;save();close();renderSound();return}
-      if(!url){toast('请填写URL或选择文件');return}
-      state.sounds.push({id:uid(),name,src:url});save();close();renderSound();
-    }}]});
-    $id('snd-file-btn').addEventListener('click',()=>{
-      const inp=document.createElement('input');inp.type='file';inp.accept='audio/*';
-      inp.onchange=async e=>{const f2=e.target.files[0];if(!f2)return;pendingSound=await readFileDataURL(f2);toast('已选择：'+(f2.name||'音频'))};
-      inp.click();
-    });
-  });
-  let pendingSound=null;
   qsa('[data-play]',el).forEach(b=>b.addEventListener('click',()=>playSoundById(b.dataset.play)));
-  qsa('[data-pick]',el).forEach(b=>b.addEventListener('click',()=>{state.features.soundSelected=b.dataset.pick;state.features.soundRandom=false;save();renderSound()}));
+  qsa('[data-pick]',el).forEach(b=>b.addEventListener('click',()=>{
+    state.features.soundSelected=b.dataset.pick;
+    state.features.soundRandom=false;
+    save();renderSound();
+  }));
   qsa('[data-del]',el).forEach(b=>b.addEventListener('click',()=>{
     state.sounds=state.sounds.filter(s=>s.id!==b.dataset.del);
     if(state.features.soundSelected===b.dataset.del)state.features.soundSelected='default';
     save();renderSound();
   }));
+  $id('sound-add').addEventListener('click',()=>{
+    let pendingSound=null;
+    openDialog({
+      title:'添加音效',
+      content:'<input id="snd-name" placeholder="名称"><input id="snd-url" placeholder="音频URL（或选择文件）">'
+        +'<button type="button" class="btn small" id="snd-file-btn">选择音频文件</button>',
+      buttons:[{label:'取消'},{label:'添加',primary:true,action:close=>{
+        const name=modalRoot.querySelector('#snd-name').value.trim()||'音效';
+        const url=modalRoot.querySelector('#snd-url').value.trim();
+        if(pendingSound){state.sounds.push({id:uid(),name:name,src:pendingSound});save();close();renderSound();return}
+        if(!url){toast('请填写URL或选择文件');return}
+        state.sounds.push({id:uid(),name:name,src:url});save();close();renderSound();
+      }}]
+    });
+    $id('snd-file-btn').addEventListener('click',()=>{
+      const inp=document.createElement('input');
+      inp.type='file';inp.accept='audio/*';
+      inp.onchange=async ev=>{
+        const file=ev.target.files[0];if(!file)return;
+        pendingSound=await readFileDataURL(file);
+        toast('已选择：'+(file.name||'音频'));
+      };
+      inp.click();
+    });
+  });
 }
 
 /* ============ 数据 App ============ */
 function renderData(){
   let total=0;
-  try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);total+=(localStorage.getItem(k)||'').length}}catch(e){}
+  try{
+    for(let i=0;i<localStorage.length;i++){
+      const k=localStorage.key(i);
+      total+=(localStorage.getItem(k)||'').length;
+    }
+  }catch(e){}
   const el=$id('screen-data');
   el.innerHTML='<header class="topbar"><button type="button" class="icon-btn" data-back>'+ICONS.back+'</button><div class="topbar-title">数据</div><span class="topbar-spacer"></span></header>'
     +'<div class="scroll">'
@@ -1546,77 +1892,111 @@ function renderData(){
     +'</div></section>'
     +'<div class="storage">本地占用约 '+(total/1024).toFixed(1)+' KB</div>'
     +'</div>';
-  $id('d-export').addEventListener('click',()=>download('伴-备份.json',JSON.stringify(state,null,2),'application/json;charset=utf-8'));
+  $id('d-export').addEventListener('click',()=>{
+    download('伴-备份.json',JSON.stringify(state,null,2),'application/json;charset=utf-8');
+  });
   $id('d-import').addEventListener('click',()=>{
-    const inp=document.createElement('input');inp.type='file';inp.accept='application/json,.json';
-    inp.onchange=e=>{
-      const f=e.target.files[0];if(!f)return;
+    const inp=document.createElement('input');
+    inp.type='file';inp.accept='application/json,.json';
+    inp.onchange=ev=>{
+      const file=ev.target.files[0];if(!file)return;
       const fr=new FileReader();
       fr.onload=()=>{
         try{
-          const p=JSON.parse(fr.result);
-          state=deepMerge(clone(DEFAULT_STATE),p);save();applyAll();renderHome();updateClock();
-          qsa('.screen.sub').forEach(s=>s.classList.remove('active'));$id('home').classList.add('active');
+          const parsed=JSON.parse(fr.result);
+          state=deepMerge(clone(DEFAULT_STATE),parsed);
+          saveNow();applyAll();renderHome();updateClock();
+          qsa('.screen.sub').forEach(s=>s.classList.remove('active'));
+          $id('home').classList.add('active');
           toast('导入成功');
         }catch(err){toast('导入失败：文件格式错误')}
       };
-      fr.readAsText(f);
+      fr.readAsText(file);
     };
     inp.click();
   });
   $id('d-reset').addEventListener('click',()=>{
-    openDialog({title:'重置所有数据',content:'将删除全部聊天、字卡、信件与设置，无法恢复。',buttons:[
-      {label:'取消'},{label:'重置',danger:true,action:()=>{localStorage.removeItem(STORAGE_KEY);location.reload()}}
-    ]});
+    openDialog({
+      title:'重置所有数据',
+      content:'将删除全部聊天、字卡、信件与设置，无法恢复。',
+      buttons:[{label:'取消'},{label:'重置',danger:true,action:()=>{
+        localStorage.removeItem(STORAGE_KEY);
+        location.reload();
+      }}]
+    });
   });
 }
 
-/* ============ 定时器：随机事件 / 主动消息 ============ */
+/* ============ 定时器：主动消息 / 随机事件 ============ */
 function proactiveLoop(){
   const f=state.features;
-  const min=Math.max(1,f.proactiveMin||1),max=Math.max(min,f.proactiveMax||min);
-  const delay=rnd(min*60,max*60)*1000;
+  const mn=Math.max(1,f.proactiveMin||1),mx=Math.max(mn,f.proactiveMax||mn);
+  const delay=rnd(mn*60,mx*60)*1000;
   setTimeout(()=>{
-    if(!state.call.active&&!state.call.ringing){
-      markUserRead();
-      if(Math.random()<.2)incomingLetter();
-      else pushThem(buildThemContent());
-    }
+    try{
+      if(!state.call.active&&!state.call.ringing){
+        markUserRead();
+        if(Math.random()<.2)incomingLetter();
+        else pushThem(buildThemContent());
+      }
+    }catch(e){}
     proactiveLoop();
   },delay);
 }
 function randomLoop(){
   setTimeout(()=>{
-    if(state.features.randomEvent&&!state.call.active&&!state.call.ringing&&!state.companion.active&&!modalRoot.innerHTML){
-      if(Math.random()<.007){
-        const r=Math.random();
-        if(r<.5)incomingCall(Math.random()<.35?'video':'voice');
-        else if(r<.8)incomingPat();
-        else incomingCompanionInvite();
+    try{
+      if(state.features.randomEvent&&!state.call.active&&!state.call.ringing&&!state.companion.active&&!modalRoot.innerHTML){
+        if(Math.random()<.007){
+          const r=Math.random();
+          if(r<.5)incomingCall(Math.random()<.35?'video':'voice');
+          else if(r<.8)incomingPat();
+          else incomingCompanionInvite();
+        }
       }
-    }
+    }catch(e){}
     randomLoop();
   },10000);
 }
 
+/* ============ 全局返回键监听 ============ */
+document.addEventListener('click',function(e){
+  const back=e.target.closest('[data-back]');
+  if(back){closeModal();goHome()}
+},{passive:true});
+
 /* ============ 启动 ============ */
 let splashGone=false;
-function hideSplash(){if(splashGone)return;splashGone=true;const s=$id('splash');if(!s)return;s.classList.add('hide');setTimeout(()=>s.remove(),700)}
+function hideSplash(){
+  if(splashGone)return;
+  splashGone=true;
+  const s=$id('splash');
+  if(!s)return;
+  s.classList.add('hide');
+  setTimeout(()=>s.remove(),700);
+}
 function tick(){
   updateClock();
-  if(state.call.active){const t=$id('call-timer');if(t)t.textContent=fmtDur(Date.now()-state.call.startTime)}
+  if(state.call.active){
+    const t=$id('call-timer');
+    if(t)t.textContent=fmtDur(Date.now()-state.call.startTime);
+  }
   if(state.companion.active)updateCompTimer(true);
 }
 function init(){
   loadState();
   applyAll();
-  renderHome();updateClock();
+  renderHome();
+  updateClock();
+  $id('screen-settings').addEventListener('click',settingsClickHandler);
   setInterval(tick,1000);
   setTimeout(hideSplash,2700);
-  const sp=$id('splash');if(sp)sp.addEventListener('click',hideSplash);
+  const sp=$id('splash');
+  if(sp)sp.addEventListener('click',hideSplash);
   setInterval(()=>{try{saveNow()}catch(e){}},30000);
   document.addEventListener('visibilitychange',()=>{
     if(!document.hidden){applyTheme();tick()}
+    else{try{saveNow()}catch(e){}}
   });
   const c=state.call;
   if(c.active){showCallOverlay();requestWakeLock()}
@@ -1624,26 +2004,16 @@ function init(){
     if(c.direction==='in'){showCallOverlay();synthRing()}
     else{state.call=emptyCall();save()}
   }
-  if(state.companion.active){if(isOpen('companion'))renderCompanionActive();requestWakeLock();scheduleCompanionLeave()}
+  if(state.companion.active){
+    if(isOpen('companion'))renderCompanionActive();
+    requestWakeLock();
+    scheduleCompanionLeave();
+  }
   proactiveLoop();
   randomLoop();
 }
-window.addEventListener('error',e=>{try{console.warn(e.message)}catch(x){}});
+window.addEventListener('error',function(e){try{console.warn(e.message)}catch(x){}});
 init();
-<script>
-/* ===== 修复补丁 ===== */
-/* 1) 所有返回键 */
-document.addEventListener('click',function(e){
-  if(e.target.closest('[data-back]')){ closeModal(); goHome(); }
-});
-/* 2) 设置页开关重复绑定 */
-var _origRenderSettings = renderSettings;
-renderSettings = function(){
-  var el = $id('screen-settings');
-  if(el && el.parentNode){ el.parentNode.replaceChild(el.cloneNode(false), el); }
-  _origRenderSettings();
-};
-</script>
 </script>
 </body>
 </html>
