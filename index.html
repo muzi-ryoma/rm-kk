@@ -3936,6 +3936,138 @@ save();
 }catch(e){}
 try{_startKeepAlive()}catch(e){}
 },0);
+init();/* ================= 微信 · 通知 v3 ================= */
+(function(){
+if(window._wxV3)return;window._wxV3=true;
+
+var css=document.createElement('style');
+css.textContent=
+'#bnr-root{position:fixed;left:0;right:0;top:0;z-index:2147483000;pointer-events:none;display:flex;flex-direction:column;align-items:center;padding:calc(env(safe-area-inset-top,0px) + 8px) 8px 0}'
++'.bnr{pointer-events:auto;width:100%;max-width:420px;display:flex;align-items:center;gap:10px;padding:11px 13px;border-radius:13px;background:rgba(250,250,252,.96);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);box-shadow:0 6px 24px rgba(0,0,0,.18);transform:translateY(-140%);opacity:0;transition:transform .42s cubic-bezier(.22,1,.36,1),opacity .3s ease;font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue","PingFang SC",sans-serif}'
++'.bnr.in{transform:translateY(0);opacity:1}'
++'.bnr.out{transform:translateY(-140%);opacity:0}'
++'.bnr-ic{width:38px;height:38px;border-radius:9px;flex:0 0 auto;overflow:hidden}'
++'.bnr-ic svg{width:100%;height:100%;display:block}'
++'.bnr-tx{flex:1;min-width:0}'
++'.bnr-t{font-size:.78rem;font-weight:600;color:#8a8a8f;line-height:1.2;letter-spacing:.3px}'
++'.bnr-b{font-size:.86rem;color:#222;line-height:1.32;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}'
++'@media (prefers-color-scheme:dark){.bnr{background:rgba(44,44,48,.95)}.bnr-t{color:#9a9aa0}.bnr-b{color:#f2f2f4}}';
+document.head.appendChild(css);
+
+function icon(){
+return '<svg viewBox="0 0 48 48"><rect width="48" height="48" rx="10" fill="#07c160"/>'
++'<ellipse cx="19.5" cy="20" rx="10.2" ry="8.8" fill="#fff"/>'
++'<ellipse cx="31" cy="27.5" rx="8" ry="6.8" fill="#fff"/>'
++'<circle cx="16" cy="19" r="1.5" fill="#07c160"/><circle cx="23" cy="19" r="1.5" fill="#07c160"/>'
++'<circle cx="28.5" cy="26.5" r="1.2" fill="#07c160"/><circle cx="33.5" cy="26.5" r="1.2" fill="#07c160"/></svg>';
+}
+function banner(body,onclick){
+var r=document.getElementById('bnr-root');
+if(!r){r=document.createElement('div');r.id='bnr-root';document.body.appendChild(r);}
+while(r.firstChild)r.removeChild(r.firstChild);
+var b=document.createElement('div');
+b.className='bnr';
+b.innerHTML='<div class="bnr-ic">'+icon()+'</div>'
++'<div class="bnr-tx"><div class="bnr-t">微信</div><div class="bnr-b">'+esc(body||'')+'</div></div>';
+r.appendChild(b);
+requestAnimationFrame(function(){requestAnimationFrame(function(){b.classList.add('in')})});
+var done=false;
+function close(){
+if(done)return;done=true;
+b.classList.remove('in');b.classList.add('out');
+setTimeout(function(){if(b.parentNode)b.parentNode.removeChild(b)},400);
+}
+var t=setTimeout(close,3800);
+b.addEventListener('click',function(){
+clearTimeout(t);close();
+if(onclick)setTimeout(function(){try{onclick()}catch(e){}},120);
+});
+}
+window.showBanner=banner;
+
+(function(){
+var o=window.pushThem;
+if(typeof o!=='function')return;
+window.pushThem=function(c){
+o(c);
+try{
+if(isOpen('chat'))return;
+var s=c.type==='image'?'[图片]':c.type==='emoji'?'[表情]':c.type==='survey'?'[问卷]':c.type==='redpacket'?'[微信红包]':c.type==='file'?'[文件]':c.type==='music'?'[音乐]':(c.text||'');
+banner(state.profile.name+'：'+s,function(){openApp('chat')});
+}catch(e){}
+};
+})();
+(function(){
+var o=window.incomingLetter;
+if(typeof o!=='function')return;
+window.incomingLetter=function(){
+o();
+try{if(!isOpen('letters'))banner(state.profile.name+' 给你写了一封信',function(){openApp('letters')})}catch(e){}
+};
+})();
+(function(){
+var o=window.incomingComp;
+if(typeof o!=='function')return;
+window.incomingComp=function(){
+var idle=!state.companion.active&&!state.call.active&&!state.call.ring;
+o();
+try{if(idle&&!isOpen('comp'))banner(state.profile.name+' 邀请你陪伴',function(){openApp('comp')})}catch(e){}
+};
+})();
+(function(){
+var o=window.incomingCall;
+if(typeof o!=='function')return;
+window.incomingCall=function(type){
+var idle=!state.call.active&&!state.call.ring;
+o(type);
+try{if(idle)banner(state.profile.name+' 邀请你'+(type==='video'?'视频':'语音')+'通话')}catch(e){}
+};
+})();
+
+function art(){
+try{
+var c=document.createElement('canvas');c.width=512;c.height=512;
+var x=c.getContext('2d');
+x.fillStyle='#07c160';
+x.beginPath();
+x.moveTo(96,0);x.arcTo(512,0,512,512,96);x.arcTo(512,512,0,512,96);x.arcTo(0,512,0,0,96);x.arcTo(0,0,512,0,96);
+x.closePath();x.fill();
+x.fillStyle='#fff';
+x.beginPath();x.ellipse(212,214,112,96,0,0,Math.PI*2);x.fill();
+x.beginPath();x.ellipse(320,296,88,76,0,0,Math.PI*2);x.fill();
+x.fillStyle='#07c160';
+x.beginPath();x.arc(178,206,13,0,Math.PI*2);x.fill();
+x.beginPath();x.arc(246,206,13,0,Math.PI*2);x.fill();
+x.beginPath();x.arc(296,290,10,0,Math.PI*2);x.fill();
+x.beginPath();x.arc(344,290,10,0,Math.PI*2);x.fill();
+return c.toDataURL('image/png');
+}catch(e){return ''}
+}
+var _a=null;
+function ms(){
+try{
+if(!('mediaSession' in navigator)||typeof MediaMetadata==='undefined')return;
+if(!_a)_a=art();
+navigator.mediaSession.metadata=new MediaMetadata({
+title:'微信',artist:'',album:'',
+artwork:_a?[{src:_a,sizes:'512x512',type:'image/png'}]:[]
+});
+try{navigator.mediaSession.playbackState='playing'}catch(e){}
+['play','pause','stop','seekbackward','seekforward','seekto','previoustrack','nexttrack'].forEach(function(a){
+try{navigator.mediaSession.setActionHandler(a,function(){})}catch(e){}
+});
+}catch(e){}
+}
+var _k=window._startKeepAlive;
+if(typeof _k==='function'){window._startKeepAlive=function(){_k();ms();};}
+document.addEventListener('touchstart',ms,{once:true,passive:true});
+document.addEventListener('click',ms,{once:true,passive:true});
+
+setTimeout(function(){
+try{document.title='微信'}catch(e){}
+ms();
+},60);
+})();
 init();
 </script>
 </body>
