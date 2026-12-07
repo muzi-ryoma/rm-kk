@@ -8,67 +8,61 @@
 <title>伴</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-:root{--font:"SimSun","Songti SC","STSong",serif;--bg:#f4f2ee;--bg2:#fff;--bg3:#ece9e3;--text:#23211d;--text2:#7a736a;--line:#e3ded6;--accent:#34557f;--brown:#9a7b52;--danger:#b3473c;--shadow:0 8px 24px rgba(40,32,20,.08);--chat-bg:#ece7de;--bub-me:#34557f;--bub-me-t:#fff;--bub-them:#fff;--bub-them-t:#23211d;--bub-r:18px;--panel-bg:#fff;--home-bg:#f4f2ee;--home-text:#23211d;--app-color:#34557f;--sp-bg:#0f141c;--sp-t:#e9e6e0;--sp-a:#b3936a;--hc:4;--his:62px;--hir:18px;--hgx:8px;--hgy:24px;--hcs:56px;--hcw:200}
-[data-theme="dark"]{--bg:#121316;--bg2:#16181c;--bg3:#232529;--text:#e9e6e0;--text2:#8d887f;--line:#2a2c31;--accent:#6f96c4;--brown:#b3936a;--danger:#d06a5e;--shadow:0 8px 24px rgba(0,0,0,.4);--chat-bg:#16171a;--bub-them:#232529;--bub-them-t:#e9e6e0;--home-bg:#121316;--home-text:#e9e6e0}
+:root{--font:"SimSun","Songti SC","STSong",serif;--bg:#f4f2ee;--bg2:#fff;--bg3:#ece9e3;--text:#23211d;--text2:#7a736a;--line:#e3ded6;--accent:#34557f;--brown:#9a7b52;--red:#b3473c;--panel-bg:rgba(255,255,255,1);--chat-bg:#ece7de;--bub-me:#34557f;--bub-me-t:#fff;--bub-them:#fff;--bub-them-t:#23211d;--bub-r:18px;--home-bg:#f4f2ee;--home-text:#23211d;--app-color:#34557f;--his:62px;--hir:18px;--hgx:8px;--hgy:24px;--span-bg:#0f141c;--span-t:#e9e6e0;--span-a:#b3936a;--lt-op:1}
+[data-theme="dark"]{--bg:#121316;--bg2:#16181c;--bg3:#232529;--text:#e9e6e0;--text2:#8d887f;--line:#2a2c31;--accent:#6f96c4;--panel-bg:rgba(22,24,28,1);--chat-bg:#16171a;--bub-them:#232529;--bub-them-t:#e9e6e0;--home-bg:#121316;--home-text:#e9e6e0}
 html{font-size:16px}
 body{font-family:var(--font);background:#0b0c0f;color:var(--text);overflow:hidden;height:100%;-webkit-font-smoothing:antialiased}
 #app{position:fixed;inset:0;max-width:480px;margin:0 auto;overflow:hidden;background:var(--bg)}
 @media(min-width:520px){#app{box-shadow:0 0 0 1px #00000022,0 30px 90px rgba(0,0,0,.5)}}
 button{font-family:var(--font);color:inherit;cursor:pointer;background:none;border:none}
 input,textarea,select{font-family:var(--font);color:var(--text)}
-.screen{position:absolute;inset:0;opacity:0;pointer-events:none;transition:opacity .28s ease,transform .28s cubic-bezier(.2,.8,.2,1)}
-#home.active{opacity:1;pointer-events:auto}
-.screen.sub{background:var(--bg);display:flex;flex-direction:column;transform:translateX(30px)}
-.screen.sub.active{opacity:1;pointer-events:auto;transform:none}
-#splash{position:absolute;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--sp-bg);transition:opacity .6s,transform .6s;cursor:pointer}
-#splash.hide{opacity:0;transform:scale(1.05);pointer-events:none}
-.sp-glow{position:absolute;width:420px;height:420px;border-radius:50%;background:radial-gradient(circle,var(--sp-a),transparent 64%);opacity:.3;animation:spGlow 3.4s ease infinite}
-.sp-ring{position:absolute;width:150px;height:150px;border-radius:50%;border:1px solid var(--sp-a);animation:spRing 2.4s ease forwards}
+.screen{position:absolute;inset:0;opacity:0;pointer-events:none;transition:opacity .26s,transform .26s cubic-bezier(.2,.8,.2,1);background-size:cover;background-position:center;overflow:hidden}
+.screen.active{opacity:1;pointer-events:auto}
+.screen.sub{display:flex;flex-direction:column;transform:translateX(26px)}
+.screen.sub.active{transform:none}
+#splash{position:absolute;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--span-bg);transition:opacity .6s,transform .6s;cursor:pointer}
+#splash.hide{opacity:0;transform:scale(1.04);pointer-events:none}
+.sp-glow{position:absolute;width:420px;height:420px;border-radius:50%;background:radial-gradient(circle,var(--span-a),transparent 64%);opacity:.28;animation:spGlow 3.4s ease infinite}
+.sp-ring{position:absolute;width:150px;height:150px;border-radius:50%;border:1px solid var(--span-a);animation:spRing 2.4s ease forwards}
 .sp-logo{width:92px;height:92px;position:relative;z-index:2}
-.sp-logo .b{stroke:var(--sp-a);stroke-width:2.4;stroke-dasharray:320;stroke-dashoffset:320;fill:none;animation:spDraw 1.5s ease forwards .2s}
-.sp-logo .s{stroke:var(--sp-t);stroke-width:2;stroke-dasharray:80;stroke-dashoffset:80;fill:none;animation:spDraw 1s ease forwards 1.05s}
-.sp-title{margin-top:24px;font-size:2rem;color:var(--sp-t);letter-spacing:.36em;padding-left:.36em;opacity:0;animation:spFade 1.1s ease forwards 1.1s}
-.sp-sub{margin-top:12px;font-size:.76rem;letter-spacing:.28em;color:var(--sp-t);opacity:0;animation:spFade 1s ease forwards 1.45s}
+.sp-logo .b{stroke:var(--span-a);stroke-width:2.4;stroke-dasharray:320;stroke-dashoffset:320;fill:none;animation:spDraw 1.5s ease forwards .2s}
+.sp-logo .s{stroke:var(--span-t);stroke-width:2;stroke-dasharray:80;stroke-dashoffset:80;fill:none;animation:spDraw 1s ease forwards 1.05s}
+.sp-title{margin-top:24px;font-size:2rem;color:var(--span-t);letter-spacing:.36em;padding-left:.36em;opacity:0;animation:spFade 1.1s ease forwards 1.1s}
+.sp-sub{margin-top:12px;font-size:.76rem;letter-spacing:.28em;color:var(--span-t);opacity:0;animation:spFade 1s ease forwards 1.45s}
 .sp-dots{margin-top:20px;display:flex;gap:6px}
-.sp-dots i{width:6px;height:6px;border-radius:50%;background:var(--sp-t);opacity:.35;animation:spBlink 1.2s infinite}
-.sp-dots i:nth-child(2){animation-delay:.2s}.sp-dots i:nth-child(3){animation-delay:.4s}
-@keyframes spGlow{0%,100%{transform:scale(1);opacity:.25}50%{transform:scale(1.15);opacity:.42}}
+.sp-dots i{width:6px;height:6px;border-radius:50%;background:var(--span-t);opacity:.35;animation:blink 1.2s infinite}
+.sp-dots i:nth-child(2){animation-delay:.2s}
+.sp-dots i:nth-child(3){animation-delay:.4s}
+@keyframes spGlow{0%,100%{transform:scale(1);opacity:.22}50%{transform:scale(1.15);opacity:.4}}
 @keyframes spRing{from{transform:scale(.4);opacity:0}35%{opacity:1}to{transform:scale(3.4);opacity:0}}
 @keyframes spDraw{to{stroke-dashoffset:0}}
 @keyframes spFade{to{opacity:1}}
-@keyframes spBlink{0%,80%,100%{opacity:.2}40%{opacity:1}}
-#home{background:var(--home-bg)}
-.home-veil{position:absolute;inset:0;z-index:0}
-.home-bg{position:absolute;inset:0;z-index:0;background-size:cover;background-position:center}
-.home-inner{position:relative;z-index:1;height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(28px + env(safe-area-inset-top)) 22px calc(26px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
-.home-top{margin-bottom:24px;color:var(--home-text)}
-.home-clock{font-size:var(--hcs);font-weight:var(--hcw);line-height:1;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
-.home-row{display:flex;gap:10px;align-items:baseline;margin-top:10px;font-size:.95rem}
-.home-greet{color:var(--text2)}
-.home-decor{margin-bottom:18px;text-align:center}
-.home-decor img{max-width:100%;border-radius:20px;object-fit:cover;box-shadow:0 12px 30px rgba(0,0,0,.18);display:inline-block}
-.home-grid{display:grid;grid-template-columns:repeat(var(--hc),1fr);gap:var(--hgy) var(--hgx);margin-top:auto;padding-top:8px}
-.app-icon{display:flex;flex-direction:column;align-items:center;gap:8px;padding:0;overflow:visible}
-.app-tile{position:relative;width:var(--his);height:var(--his);border-radius:var(--hir);background:var(--app-color);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 18px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.28);overflow:hidden;transition:transform .12s}
-.app-tile::after{content:'';position:absolute;inset:0;background:linear-gradient(150deg,rgba(255,255,255,.22),transparent 46%,rgba(0,0,0,.12));pointer-events:none}
-.app-tile svg{width:52%;height:52%;position:relative;z-index:1}
+@keyframes blink{0%,80%,100%{opacity:.25}40%{opacity:1}}
+.home-inner{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(34px + env(safe-area-inset-top)) 22px calc(26px + env(safe-area-inset-bottom))}
+.home-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--hgy) var(--hgx);grid-auto-rows:calc(var(--his) + 30px);align-content:start}
+.app-icon{grid-column:span 1;display:flex;flex-direction:column;align-items:center;gap:8px;overflow:visible;align-self:start}
+.app-tile{width:var(--his);height:var(--his);border-radius:var(--hir);background:var(--app-color);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 18px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.25);overflow:hidden;position:relative;transition:transform .12s}
+.app-tile::after{content:'';position:absolute;inset:0;background:linear-gradient(150deg,rgba(255,255,255,.22),transparent 46%,rgba(0,0,0,.1));pointer-events:none}
+.app-tile svg{width:50%;height:50%;position:relative;z-index:1}
 .app-tile img{width:100%;height:100%;object-fit:cover;position:relative;z-index:1}
 .app-icon:active .app-tile{transform:scale(.9)}
-.app-name{font-size:.75rem;color:var(--home-text);opacity:.92;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}
-.hw{grid-column:span 2;border-radius:22px;overflow:hidden;position:relative;box-shadow:0 10px 24px rgba(0,0,0,.16)}
-.hw-img{height:calc(var(--his) * 1.9);background-size:cover;background-position:center;background-color:rgba(127,127,127,.16);display:flex;align-items:center;justify-content:center;color:var(--text2)}
-.hw-img svg{width:24px;height:24px;opacity:.7}
-.hw-music{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:12px 14px;background:linear-gradient(150deg,rgba(255,255,255,.74),rgba(255,255,255,.42));backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.55)}
-[data-theme="dark"] .hw-music{background:linear-gradient(150deg,rgba(46,49,55,.82),rgba(24,26,30,.62));border-color:rgba(255,255,255,.08)}
-.hwm-cover{width:46px;height:46px;border-radius:13px;background:var(--app-color);color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.hwm-cover svg{width:22px;height:22px}
-.hwm-main{flex:1;min-width:0}
-.hwm-name{font-size:.84rem;color:var(--home-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hwm-bar{height:3px;border-radius:2px;background:rgba(127,127,127,.3);margin-top:9px;overflow:hidden;cursor:pointer}
-.hwm-fill{height:100%;width:0;background:var(--app-color)}
-.hwm-btn{width:40px;height:40px;border-radius:50%;border:none;background:var(--app-color);color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.hwm-btn svg{width:18px;height:18px}
-.topbar{display:flex;align-items:center;gap:6px;padding:calc(10px + env(safe-area-inset-top)) 10px 10px;background:var(--panel-bg);border-bottom:1px solid var(--line);flex-shrink:0;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);z-index:5}
+.app-name{font-size:.74rem;color:var(--home-text);opacity:.9;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}
+.w-square{grid-column:span 2;grid-row:span 2;border-radius:22px;overflow:hidden;background:rgba(255,255,255,.5);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);position:relative;box-shadow:0 10px 24px rgba(0,0,0,.12)}
+[data-theme="dark"] .w-square,[data-theme="dark"] .w-wide{background:rgba(36,39,45,.55)}
+.w-wide{grid-column:span 4;grid-row:span 2;border-radius:22px;overflow:hidden;background:rgba(255,255,255,.5);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);position:relative;box-shadow:0 10px 24px rgba(0,0,0,.12)}
+.w-clock{display:flex;align-items:center;justify-content:center;color:var(--home-text)}
+.w-clock svg{width:76%;height:76%}
+.w-img{background-size:cover;background-position:center}
+.w-music{display:flex;align-items:center;gap:14px;padding:16px 18px}
+.wm-cover{width:54px;height:54px;border-radius:50%;background-size:cover;background-position:center;background-color:var(--app-color);flex-shrink:0;position:relative;box-shadow:0 6px 16px rgba(0,0,0,.2)}
+.wm-cover::after{content:'';position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:rgba(0,0,0,.3)}
+.w-music.playing .wm-cover{animation:spin 8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.wm-info{flex:1;min-width:0}
+.wm-name{font-size:.86rem;color:var(--home-text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wm-sub{font-size:.72rem;color:var(--text2);margin-top:5px}
+.gap-item{grid-column:span 1;visibility:hidden;pointer-events:none}
+.topbar{display:flex;align-items:center;gap:6px;padding:calc(10px + env(safe-area-inset-top)) 10px 10px;background:var(--pnl-bg);border-bottom:1px solid var(--line);flex-shrink:0;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);z-index:5}
 .topbar-title{flex:1;text-align:center;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;overflow:hidden}
 .topbar-spacer{width:34px;flex-shrink:0}
 .icon-btn{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;color:var(--text)}
@@ -77,10 +71,10 @@ input,textarea,select{font-family:var(--font);color:var(--text)}
 .icon-btn.on{background:var(--accent);color:#fff}
 .chat-avatar{width:30px;height:30px;border-radius:9px;overflow:hidden;flex-shrink:0}
 .chat-name{font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.chat-name.typing{font-size:.82rem;font-weight:400;color:var(--text2)}
+.chat-name.typing{font-size:.82rem;color:var(--text2);font-weight:400}
 .chat-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:var(--chat-bg);background-size:cover;background-position:center;padding:16px 12px}
 .chat-msgs{display:flex;flex-direction:column;gap:10px;max-width:560px;margin:0 auto}
-.msg{display:flex;align-items:flex-start;gap:8px;animation:msgIn .28s ease}
+.msg{display:flex;gap:8px;align-items:flex-start;animation:msgIn .26s ease}
 .msg.me{flex-direction:row-reverse}
 .msg-avatar{width:34px;height:34px;border-radius:10px;overflow:hidden;flex-shrink:0}
 .avatar-svg,.avatar-img{width:100%;height:100%;display:block;object-fit:cover}
@@ -101,21 +95,22 @@ input,textarea,select{font-family:var(--font);color:var(--text)}
 .sys-text{font-size:.72rem;color:var(--text2);background:var(--bg3);padding:4px 12px;border-radius:999px;text-align:center;max-width:84%;line-height:1.5}
 .typing-bubble{display:inline-flex;align-items:center;gap:8px}
 .dots{display:inline-flex;gap:3px}
-.dots i{width:5px;height:5px;border-radius:50%;background:currentColor;animation:spBlink 1.2s infinite}
-.dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}
+.dots i{width:5px;height:5px;border-radius:50%;background:currentColor;animation:blink 1.2s infinite}
+.dots i:nth-child(2){animation-delay:.2s}
+.dots i:nth-child(3){animation-delay:.4s}
 @keyframes msgIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-.rp-card{display:flex;align-items:center;gap:12px;background:linear-gradient(150deg,#c85a3f,#a8452f);color:#fff;border-radius:14px;padding:14px 16px;min-width:180px;box-shadow:0 3px 10px rgba(168,69,47,.3)}
-.rp-card.opened{background:linear-gradient(150deg,#b08a6a,#8a6444);box-shadow:none;opacity:.85}
+.rp-card{display:flex;align-items:center;gap:12px;background:linear-gradient(150deg,#c85a3f,#a8452f);color:#fff;border-radius:14px;padding:14px 16px;min-width:180px}
+.rp-card.opened{background:linear-gradient(150deg,#b08a6a,#8a6444);opacity:.85}
 .rp-ic{width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex-shrink:0}
 .rp-t{font-size:1rem;font-weight:600}
 .rp-s{font-size:.72rem;opacity:.85;margin-top:2px}
-.file-card,.music-card{display:flex;align-items:center;gap:12px;background:var(--bub-them);color:var(--bub-them-t);border-radius:14px;padding:12px 14px;min-width:190px;max-width:240px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.file-card,.music-card{display:flex;align-items:center;gap:12px;background:var(--bub-them);color:var(--bub-them-t);border-radius:14px;padding:12px 14px;min-width:190px;max-width:240px}
 .msg.me .file-card,.msg.me .music-card{background:var(--bub-me);color:var(--bub-me-t)}
 .fc-ic{width:40px;height:40px;border-radius:10px;background:rgba(127,127,127,.16);display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .fc-ic svg{width:22px;height:22px}
 .fc-t{font-size:.9rem;font-weight:600;word-break:break-all;line-height:1.35}
 .fc-s{font-size:.72rem;opacity:.7;margin-top:3px}
-.survey-card{background:var(--bub-them);color:var(--bub-them-t);border-radius:var(--bub-r);padding:12px 14px;min-width:170px;max-width:240px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.survey-card{background:var(--bub-them);color:var(--bub-them-t);border-radius:var(--bub-r);padding:12px 14px;min-width:170px;max-width:240px}
 .msg.me .survey-card{background:var(--bub-me);color:var(--bub-me-t)}
 .survey-q{font-size:.95rem;margin-bottom:8px;line-height:1.5}
 .survey-opt{display:flex;align-items:center;gap:8px;padding:7px 0;font-size:.92rem;width:100%;text-align:left;color:inherit}
@@ -123,7 +118,7 @@ input,textarea,select{font-family:var(--font);color:var(--text)}
 .survey-box.on{background:currentColor;opacity:1}
 .survey-box.on::after{content:'';position:absolute;width:3px;height:7px;border:solid var(--bub-them);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-1px,-2px)}
 .msg.me .survey-box.on::after{border-color:var(--bub-me)}
-.chat-footer{flex-shrink:0;background:var(--panel-bg);border-top:1px solid var(--line);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.chat-footer{flex-shrink:0;background:var(--pnl-bg);border-top:1px solid var(--line);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 .chat-bar{display:flex;align-items:flex-end;gap:6px;padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
 .bar-btn{width:38px;height:38px;display:flex;align-items:center;justify-content:center;flex-shrink:0;color:var(--text2)}
 .bar-btn:active{opacity:.55}
@@ -137,8 +132,8 @@ input,textarea,select{font-family:var(--font);color:var(--text)}
 @keyframes panelUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .ext-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px 6px;padding:18px 14px calc(18px + env(safe-area-inset-bottom))}
 .ext-item{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:.74rem;color:var(--text)}
-.ext-item:active .ext-ic{transform:scale(.9)}
 .ext-ic{width:52px;height:52px;border-radius:15px;background:var(--bg3);display:flex;align-items:center;justify-content:center;color:var(--accent);transition:transform .14s}
+.ext-item:active .ext-ic{transform:scale(.9)}
 .ext-ic svg{width:26px;height:26px}
 .emoji-tabs{display:flex;gap:2px;padding:8px 10px 0;border-bottom:1px solid var(--line)}
 .emoji-tabs button{padding:8px 12px;font-size:.85rem;color:var(--text2);border-bottom:2px solid transparent;margin-bottom:-1px}
@@ -150,7 +145,7 @@ input,textarea,select{font-family:var(--font);color:var(--text)}
 .emoji-cell img{width:100%;height:100%;object-fit:cover}
 .scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 16px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
 section h3{font-size:.76rem;color:var(--text2);margin:0 0 8px 4px;font-weight:600;letter-spacing:.06em}
-.card{background:var(--panel-bg);border-radius:16px;overflow:hidden;box-shadow:var(--shadow);backdrop-filter:blur(14px)}
+.card{background:var(--pnl-bg);border-radius:16px;overflow:hidden;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 6px 20px rgba(0,0,0,.05)}
 .set-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line);min-height:48px}
 .set-row:last-child{border-bottom:none}
 .set-row.col{flex-direction:column;align-items:stretch;gap:8px}
@@ -159,27 +154,28 @@ section h3{font-size:.76rem;color:var(--text2);margin:0 0 8px 4px;font-weight:60
 .set-ctrl{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 .set-ctrl input[type=text],.set-ctrl input[type=number],.set-ctrl select{width:126px;border:1px solid var(--line);background:var(--bg3);border-radius:10px;padding:8px 10px;font-size:.9rem;outline:none}
 .set-ctrl input[type=number]{width:58px}
-.set-ctrl.two{gap:6px}.set-ctrl.two input{width:52px}.set-ctrl.two span{color:var(--text2);font-size:.85rem}
+.set-ctrl.two{gap:6px}
+.set-ctrl.two input{width:52px}
 .set-ctrl input[type=range]{width:106px;accent-color:var(--accent)}
 .set-ctrl input[type=color]{width:34px;height:34px;border:none;border-radius:9px;padding:0;background:none}
-.set-ctrl b{font-size:.8rem;color:var(--text2);min-width:26px;text-align:center}
+.set-ctrl b{font-size:.8rem;color:var(--text2);min-width:28px;text-align:center}
 .switch{width:48px;height:28px;border-radius:999px;background:var(--line);position:relative;transition:background .22s;flex-shrink:0;padding:0}
 .switch .knob{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .22s}
 .switch.on{background:var(--accent)}
 .switch.on .knob{left:23px}
-.seg{display:inline-flex;background:var(--bg3);border-radius:11px;padding:3px;gap:2px}
+.seg{display:inline-flex;background:var(--bg3);border-radius:11px;padding:3px;gap:2px;flex-wrap:wrap}
 .seg button{padding:6px 11px;border-radius:8px;color:var(--text2);font-size:.84rem}
 .seg button.on{background:var(--bg2);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.12)}
 .btn{border-radius:12px;padding:11px 16px;background:var(--accent);color:#fff;font-size:.94rem;display:flex;align-items:center;justify-content:center;gap:6px}
 .btn:active{opacity:.85}
 .btn.small{padding:7px 12px;font-size:.82rem;background:var(--bg3);color:var(--text)}
 .btn.full{width:100%}
-.btn.danger{background:var(--danger);color:#fff}
+.btn.danger{background:var(--red);color:#fff}
 .btn svg{width:18px;height:18px}
 .empty{text-align:center;color:var(--text2);padding:40px 0;font-size:.9rem}
 .toast{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.9);background:rgba(0,0,0,.82);color:#fff;padding:11px 20px;border-radius:12px;font-size:.9rem;z-index:300;opacity:0;transition:.24s;pointer-events:none;max-width:80%;text-align:center}
 .toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
-.cards-search{display:flex;align-items:center;gap:6px;padding:10px 14px;background:var(--panel-bg);border-bottom:1px solid var(--line);flex-shrink:0}
+.cards-search{display:flex;align-items:center;gap:6px;padding:10px 14px;background:var(--pnl-bg);border-bottom:1px solid var(--line);flex-shrink:0}
 .cards-search .search-ic{color:var(--text2);display:flex;flex-shrink:0}
 .cards-search .search-ic svg{width:19px;height:19px}
 .cards-search input{flex:1;border:none;background:transparent;font-size:1rem;outline:none;min-width:0}
@@ -190,7 +186,7 @@ section h3{font-size:.76rem;color:var(--text2);margin:0 0 8px 4px;font-weight:60
 .chip-manage{color:var(--text2)}
 .cards-list{flex:1;overflow-y:auto;padding:10px 14px calc(84px + env(safe-area-inset-bottom))}
 .cards-group-head{font-size:.76rem;color:var(--text2);margin:12px 4px 6px}
-.card-row{display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--panel-bg);border-radius:14px;margin-bottom:8px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.card-row{display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--pnl-bg);border-radius:14px;margin-bottom:8px}
 .card-row.blocked{opacity:.55}
 .card-row.selected{outline:2px solid var(--accent)}
 .row-check{width:20px;height:20px;border-radius:6px;border:1.5px solid var(--line);display:flex;align-items:center;justify-content:center;color:var(--accent);flex-shrink:0}
@@ -199,22 +195,48 @@ section h3{font-size:.76rem;color:var(--text2);margin:0 0 8px 4px;font-weight:60
 .row-thumb{width:40px;height:40px;border-radius:9px;object-fit:cover;flex-shrink:0}
 .row-text{font-size:.94rem;word-break:break-word}
 .row-group{font-size:.72rem;color:var(--text2);margin-top:3px}
-.row-block{color:var(--text2)}
-.row-del{color:var(--danger)}
 .fab{position:absolute;right:20px;bottom:calc(24px + env(safe-area-inset-bottom));width:54px;height:54px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 20px rgba(0,0,0,.28);z-index:5}
 .fab svg{width:26px;height:26px}
-.batch-bar{position:absolute;left:0;right:0;bottom:0;display:flex;gap:10px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:var(--panel-bg);border-top:1px solid var(--line);z-index:5}
+.batch-bar{position:absolute;left:0;right:0;bottom:0;display:flex;gap:10px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:var(--pnl-bg);border-top:1px solid var(--line);z-index:5}
 .batch-bar .btn{flex:1;background:var(--bg3);color:var(--text)}
-.batch-bar .btn.danger{background:var(--danger);color:#fff}
+.batch-bar .btn.danger{background:var(--red);color:#fff}
+.scene-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.scene-card{position:relative;border-radius:24px;overflow:hidden;aspect-ratio:1/1.12;display:flex;align-items:flex-end;padding:16px;color:#fff;background-size:cover;background-position:center;transition:transform .18s;box-shadow:0 10px 26px rgba(0,0,0,.16)}
+.scene-card:active{transform:scale(.96)}
+.scene-card::after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,rgba(0,0,0,.55),rgba(0,0,0,.04) 60%)}
+.sc-name{position:relative;z-index:1;font-size:1.05rem;font-weight:600;letter-spacing:.02em}
+.comp-full{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;padding:30px;background-size:cover;background-position:center}
+.comp-full .veil{position:absolute;inset:0;background:rgba(0,0,0,.42)}
+.comp-inner{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:20px}
+.comp-name{font-size:1.3rem;letter-spacing:.15em;font-weight:600}
+.comp-time{font-size:3.2rem;font-weight:200;font-variant-numeric:tabular-nums;letter-spacing:.05em}
+.comp-btns{display:flex;gap:12px;margin-top:10px}
+.comp-btn{padding:11px 22px;border-radius:999px;background:rgba(255,255,255,.2);color:#fff;backdrop-filter:blur(10px);font-size:.9rem}
+.comp-btn.end{background:rgba(192,57,43,.8)}
+.comp-full.minimal{background:var(--home-bg);color:var(--text)}
+.comp-full.minimal .veil{display:none}
+.comp-full.minimal .comp-btn{background:var(--bg3);color:var(--text)}
+.comp-card{position:relative;z-index:1;background:rgba(255,255,255,.14);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border-radius:28px;padding:38px 42px;display:flex;flex-direction:column;align-items:center;gap:18px;border:1px solid rgba(255,255,255,.2)}
+.leave-anim{position:fixed;inset:0;z-index:150;background:rgba(8,10,14,.93);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#e9e6e0;text-align:center;padding:30px;animation:spFade .5s}
+.lv-text{font-size:1.12rem;line-height:1.8;opacity:0;animation:spFade 1.2s ease forwards .3s;max-width:300px}
+.lv-sub{font-size:.8rem;color:#8d887f;margin-top:16px;opacity:0;animation:spFade 1s ease forwards 1s}
+.letter-item{background:var(--pnl-bg);border-radius:16px;padding:15px 16px;margin-bottom:10px;position:relative;overflow:hidden;transition:transform .16s}
+.letter-item:active{transform:scale(.985)}
+.letter-item::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(var(--brown),transparent)}
+.letter-head{display:flex;align-items:center;justify-content:space-between;font-size:.8rem;color:var(--text2);margin-bottom:8px}
+.letter-dot{width:7px;height:7px;border-radius:50%;background:var(--red);margin-left:6px}
+.letter-preview{font-size:.94rem;line-height:1.7;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.lv-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px;display:flex;flex-direction:column;gap:10px}
+.lt-bubble{max-width:84%;padding:11px 14px;border-radius:14px;font-size:.95rem;line-height:1.7;white-space:pre-wrap;word-break:break-word;opacity:var(--lt-op,1);box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.lt-them{background:var(--bub-them);color:var(--bub-them-t);align-self:flex-start;border-bottom-left-radius:5px}
+.lt-me{background:var(--bub-me);color:var(--bub-me-t);align-self:flex-end;border-bottom-right-radius:5px}
+.lt-meta{font-size:.66rem;color:var(--text2);margin-top:4px}
+.lv-bar{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:var(--pnl-bg);border-top:1px solid var(--line)}
 .sound-row{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
 .sound-row:last-child{border-bottom:none}
 .sound-row.selected{background:var(--bg3)}
 .sound-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sound-tag{font-size:.7rem;color:var(--text2);background:var(--bg3);padding:2px 8px;border-radius:999px;flex-shrink:0}
-.grow{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
-.grow:last-child{border-bottom:none}
-.grow-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.9rem}
-.storage{text-align:center;color:var(--text2);font-size:.8rem}
 .ed-row{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line)}
 .ed-row:last-child{border-bottom:none}
 .ed-ic{width:30px;height:30px;border-radius:8px;background:var(--bg3);display:flex;align-items:center;justify-content:center;color:var(--text2);flex-shrink:0}
@@ -223,13 +245,12 @@ section h3{font-size:.76rem;color:var(--text2);margin:0 0 8px 4px;font-weight:60
 .ed-btn{width:30px;height:30px;border-radius:8px;background:var(--bg3);color:var(--text);display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .ed-btn:disabled{opacity:.28}
 .ed-btn svg{width:15px;height:15px}
-.ed-btn.del{color:var(--danger)}
+.ed-btn.del{color:var(--red)}
 #call-overlay{position:fixed;inset:0;z-index:120;display:none;background:linear-gradient(165deg,#1c2735,#0c1016);color:#fff;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(56px + env(safe-area-inset-top)) 24px calc(44px + env(safe-area-inset-bottom))}
 #call-overlay.show{display:flex;animation:spFade .3s}
-.call-status{text-align:center;margin-top:16px}
-.call-name{font-size:1.5rem;letter-spacing:1px}
-.call-sub{font-size:.85rem;color:#9aa6b4;margin-top:8px;letter-spacing:.1em}
-.call-timer{font-size:1rem;color:#9aa6b4;margin-top:6px;font-variant-numeric:tabular-nums}
+.call-name{font-size:1.5rem;letter-spacing:1px;text-align:center;margin-top:16px}
+.call-sub{font-size:.85rem;color:#9aa6b4;margin-top:8px;letter-spacing:.1em;text-align:center}
+.call-timer{font-size:1rem;color:#9aa6b4;margin-top:6px;font-variant-numeric:tabular-nums;text-align:center}
 .call-visual{flex:1;display:flex;align-items:center;justify-content:center;width:100%;position:relative;margin:18px 0}
 .call-avatar{width:130px;height:130px;border-radius:50%;overflow:hidden;box-shadow:0 0 0 6px rgba(255,255,255,.06);animation:callPulse 2.2s ease infinite}
 .call-avatar svg,.call-avatar img{width:100%;height:100%;object-fit:cover}
@@ -246,42 +267,13 @@ section h3{font-size:.76rem;color:var(--text2);margin:0 0 8px 4px;font-weight:60
 .call-btn .circle svg{width:26px;height:26px}
 .call-btn .lbl{font-size:.72rem;color:#c8d0da}
 .call-incoming-btns{display:flex;gap:70px}
-.scene-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.scene-card{position:relative;border-radius:22px;overflow:hidden;height:146px;display:flex;align-items:flex-end;padding:15px;color:#fff;box-shadow:0 12px 28px rgba(0,0,0,.18);background-size:cover;background-position:center;border:1px solid rgba(255,255,255,.14);transition:transform .16s}
-.scene-card:active{transform:scale(.965)}
-.scene-card::after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,rgba(0,0,0,.5),rgba(0,0,0,.06) 62%)}
-.sc-name{position:relative;z-index:1;font-size:1.05rem;font-weight:600;letter-spacing:.03em}
-.sc-sub{position:relative;z-index:1;font-size:.72rem;opacity:.75;margin-top:3px}
-.comp-active{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;background-size:cover;background-position:center;position:relative;color:#fff;text-align:center;padding:30px}
-.comp-veil{position:absolute;inset:0;background:rgba(0,0,0,.42)}
-.comp-inner{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:18px}
-.comp-scene-name{font-size:1.28rem;letter-spacing:.14em;font-weight:600}
-.comp-timer{font-size:3rem;font-weight:300;font-variant-numeric:tabular-nums;letter-spacing:.06em}
-.comp-hint{font-size:.8rem;opacity:.85}
-.comp-actions{display:flex;gap:12px;margin-top:8px}
-.comp-actions .btn{background:rgba(255,255,255,.18);color:#fff;padding:10px 18px}
-.comp-actions .btn.end{background:rgba(192,57,43,.85)}
-.leave-anim{position:fixed;inset:0;z-index:150;background:rgba(8,10,14,.93);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#e9e6e0;text-align:center;padding:30px;animation:spFade .5s}
-.lv-text{font-size:1.12rem;line-height:1.8;opacity:0;animation:lvIn 1.2s ease forwards .3s;max-width:300px}
-.lv-sub{font-size:.8rem;color:#8d887f;margin-top:16px;opacity:0;animation:lvIn 1s ease forwards 1s}
-@keyframes lvIn{to{opacity:1;transform:none}}
-.letter-item{background:var(--panel-bg);border-radius:16px;padding:15px 16px 14px 18px;margin-bottom:10px;box-shadow:0 2px 10px rgba(0,0,0,.05);position:relative;overflow:hidden;transition:transform .16s}
-.letter-item:active{transform:scale(.985)}
-.letter-item::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(var(--brown),transparent);opacity:.8}
-.letter-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-size:.8rem;color:var(--text2);letter-spacing:.05em}
-.letter-dot{width:7px;height:7px;border-radius:50%;background:var(--danger);margin-left:6px}
-.letter-preview{font-size:.94rem;line-height:1.7;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.letter-paper{font-size:16px;line-height:2;padding:22px 20px 18px;border-radius:8px;background-color:#faf6ec;color:#2b261f;background-image:radial-gradient(rgba(150,120,80,.07) 1px,transparent 1px);background-size:9px 9px;box-shadow:0 1px 2px rgba(0,0,0,.05),0 14px 34px rgba(110,85,50,.14)}
-.lp-date{font-size:.7rem;letter-spacing:.2em;opacity:.45;text-align:right;margin-bottom:16px;font-variant-numeric:tabular-nums}
-.lp-body{white-space:pre-wrap;word-break:break-word}
-.lp-sign{text-align:right;margin-top:22px;font-size:.82rem;opacity:.55;letter-spacing:.06em}
 #modal-root{position:absolute;inset:0;z-index:80;pointer-events:none}
-#modal-root .overlay{position:absolute;inset:0;background:rgba(0,0,0,.42);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);pointer-events:auto;animation:spFade .2s}
+#modal-root .overlay{position:absolute;inset:0;background:rgba(0,0,0,.42);backdrop-filter:blur(2px);pointer-events:auto;animation:spFade .2s}
 .sheet{position:absolute;left:0;right:0;bottom:0;background:var(--panel-bg);border-radius:20px 20px 0 0;padding:8px 12px calc(16px + env(safe-area-inset-bottom));pointer-events:auto;animation:sheetUp .28s cubic-bezier(.2,.8,.2,1);max-height:78vh;overflow-y:auto;backdrop-filter:blur(20px)}
 .sheet-handle{width:36px;height:4px;border-radius:2px;background:var(--line);margin:6px auto 8px}
 .sheet-item{display:flex;align-items:center;gap:12px;width:100%;padding:14px 10px;color:var(--text);font-size:1rem;border-radius:12px;text-align:left}
 .sheet-item:active{background:var(--bg3)}
-.sheet-item.danger{color:var(--danger)}
+.sheet-item.danger{color:var(--red)}
 .sheet-item.cancel{justify-content:center;color:var(--text2);border-top:1px solid var(--line);margin-top:6px;border-radius:0}
 .sheet-item svg{width:20px;height:20px;flex-shrink:0}
 .dialog{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(88%,352px);background:var(--panel-bg);border-radius:18px;padding:20px;pointer-events:auto;animation:dialogIn .22s ease;box-shadow:0 20px 50px rgba(0,0,0,.3);max-height:82vh;overflow-y:auto}
@@ -292,7 +284,7 @@ section h3{font-size:.76rem;color:var(--text2);margin:0 0 8px 4px;font-weight:60
 .dialog-btns{display:flex;gap:10px;margin-top:18px}
 .dialog-btn{flex:1;padding:11px;border-radius:12px;background:var(--bg3);color:var(--text);font-size:1rem}
 .dialog-btn.primary{background:var(--accent);color:#fff}
-.dialog-btn.danger{background:var(--danger);color:#fff}
+.dialog-btn.danger{background:var(--red);color:#fff}
 @keyframes sheetUp{from{transform:translateY(100%)}to{transform:none}}
 @keyframes dialogIn{from{opacity:0;transform:translate(-50%,-46%) scale(.96)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
 .img-viewer{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;animation:spFade .2s}
@@ -301,26 +293,27 @@ section h3{font-size:.76rem;color:var(--text2);margin:0 0 8px 4px;font-weight:60
 </head>
 <body>
 <div id="app">
-  <div id="home" class="screen active"></div>
-  <div id="screen-chat" class="screen sub"></div>
-  <div id="screen-cards" class="screen sub"></div>
-  <div id="screen-call" class="screen sub"></div>
-  <div id="screen-companion" class="screen sub"></div>
-  <div id="screen-letters" class="screen sub"></div>
-  <div id="screen-settings" class="screen sub"></div>
-  <div id="screen-homeedit" class="screen sub"></div>
-  <div id="screen-sound" class="screen sub"></div>
-  <div id="screen-data" class="screen sub"></div>
-  <div id="splash">
-    <div class="sp-glow"></div><div class="sp-ring"></div>
-    <svg class="sp-logo" viewBox="0 0 100 100" fill="none">
-      <path class="b" d="M50 20c-16.6 0-30 11.4-30 25.5 0 8 4.1 15.1 10.5 19.7L27 78l8.2-4.4c4.6 1.9 9.7 2.9 14.8 2.9 16.6 0 30-11.4 30-25.5S66.6 20 50 20z"/>
-      <path class="s" d="M50 34l3.5 8.5L62 46l-8.5 3.5L50 58l-3.5-8.5L38 46l8.5-3.5L50 34z"/>
-    </svg>
-    <div class="sp-title">伴</div>
-    <div class="sp-sub">正在开启</div>
-    <div class="sp-dots"><i></i><i></i><i></i></div>
-  </div>
+<div id="home" class="screen active"></div>
+<div id="screen-chat" class="screen sub"></div>
+<div id="screen-cards" class="screen sub"></div>
+<div id="screen-call" class="screen sub"></div>
+<div id="screen-companion" class="screen sub"></div>
+<div id="screen-letters" class="screen sub"></div>
+<div id="screen-letterview" class="screen sub"></div>
+<div id="screen-settings" class="screen sub"></div>
+<div id="screen-homeedit" class="screen sub"></div>
+<div id="screen-sound" class="screen sub"></div>
+<div id="screen-data" class="screen sub"></div>
+<div id="splash">
+<div class="sp-glow"></div><div class="sp-ring"></div>
+<svg class="sp-logo" viewBox="0 0 100 100" fill="none">
+<path class="b" d="M50 20c-16.6 0-30 11.4-30 25.5 0 8 4.1 15.1 10.5 19.7L27 78l8.2-4.4c4.6 1.9 9.7 2.9 14.8 2.9 16.6 0 30-11.4 30-25.5S66.6 20 50 20z"/>
+<path class="s" d="M50 34l3.5 8.5L62 46l-8.5 3.5L50 58l-3.5-8.5L38 46l8.5-3.5L50 34z"/>
+</svg>
+<div class="sp-title">伴</div>
+<div class="sp-sub">正在开启</div>
+<div class="sp-dots"><i></i><i></i><i></i></div>
+</div>
 </div>
 <div id="call-overlay"></div>
 <div id="modal-root"></div>
@@ -341,11 +334,18 @@ function readFileDataURL(f){return new Promise(function(r,j){var fr=new FileRead
 function compressImage(file,max,q){max=max||700;q=q||.72;return new Promise(function(res){var fr=new FileReader();fr.onload=function(){var img=new Image();img.onload=function(){var c=document.createElement('canvas'),s=Math.min(1,max/Math.max(img.width,img.height));c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',q))};img.src=fr.result};fr.readAsDataURL(file)})}
 function getPath(p){return p.split('.').reduce(function(o,k){return o==null?undefined:o[k]},state)}
 function setPath(p,v){var a=p.split('.'),o=state;for(var i=0;i<a.length-1;i++)o=o[a[i]];o[a[a.length-1]]=v}
+function hexToRgb(hex){
+  hex=(hex||'#ffffff').replace('#','');
+  if(hex.length===3)hex=hex.charAt(0)+hex.charAt(0)+hex.charAt(1)+hex.charAt(1)+hex.charAt(2)+hex.charAt(2);
+  var r=parseInt(hex.slice(0,2),16),g=parseInt(hex.slice(2,4),16),b=parseInt(hex.slice(4,6),16);
+  return [isNaN(r)?255:r,isNaN(g)?255:g,isNaN(b)?255:b];
+}
+function rgbaOf(hex,a){var c=hexToRgb(hex);return 'rgba('+c[0]+','+c[1]+','+c[2]+','+a+')'}
 function S(inner,size){return '<svg width="'+(size||24)+'" height="'+(size||24)+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+inner+'</svg>'}
 var ICONS={
   back:S('<path d="M15 18l-6-6 6-6"/>'),
-  down:S('<path d="M6 9l6 6 6-6"/>'),
   up:S('<path d="M18 15l-6-6-6 6"/>'),
+  down:S('<path d="M6 9l6 6 6-6"/>'),
   chat:S('<path d="M21 11.5c0 4.7-4 8.5-9 8.5-1.4 0-2.7-.3-3.9-.8L3.5 20.5l1.4-4.2C3.9 14.9 3 13.3 3 11.5 3 6.8 7 3 12 3s9 3.8 9 8.5z"/>'),
   cards:S('<path d="M12 3l8 4.5-8 4.5-8-4.5L12 3z"/><path d="M4 12.2L12 16.7l8-4.5"/><path d="M4 16.5L12 21l8-4.5"/>'),
   phone:S('<path d="M22 16.9v3a2 2 0 01-2.2 2 19.8 19.8 0 01-8.6-3.1 19.5 19.5 0 01-6-6A19.8 19.8 0 012.1 4.2 2 2 0 014.1 2h3a2 2 0 012 1.7c.1.9.4 1.8.7 2.6a2 2 0 01-.5 2.1L8.1 9.6a16 16 0 006 6l1.2-1.2a2 2 0 012.1-.5c.8.3 1.7.6 2.6.7a2 2 0 011.7 2z"/>'),
@@ -355,8 +355,7 @@ var ICONS={
   settings:S('<path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="1.6" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="7" cy="17" r="1.6" fill="currentColor" stroke="none"/>'),
   sound:S('<path d="M4 9v6h4l5 4.5v-15L8 9H4z"/><path d="M16.5 8.5a5 5 0 010 7"/><path d="M19 6a8.5 8.5 0 010 12"/>'),
   data:S('<ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6"/><path d="M4 11.5v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6"/>'),
-  send:S('<path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/>'),
-  spark:S('<path d="M12 3l1.9 4.6 4.6 1.4-4.6 1.9L12 15.5l-1.9-4.6-4.6-1.9 4.6-1.4L12 3z"/><path d="M19 14l.9 2.1 2.1.9-2.1.9L19 20l-.9-2.1L16 17l2.1-.9L19 14z"/>'),
+  spark:S('<path d="M12 3l1.9 4.6 4.6 1.4-4.6 1.9L12 15.5l-1.9-4.6-4.6-1.9 4.6-1.4L12 3z"/>'),
   search:S('<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>'),
   plus:S('<path d="M12 5v14M5 12h14"/>'),
   trash:S('<path d="M3 6h18"/><path d="M8 6V4a1 1 0 011-1h6a1 1 0 011 1v2"/><path d="M6 6l1 14h10l1-14"/>'),
@@ -382,7 +381,8 @@ var ICONS={
   play:S('<path d="M6 4l14 8-14 8V4z"/>'),
   pause:S('<rect x="6" y="4" width="4" height="16" rx="1" fill="currentColor"/><rect x="14" y="4" width="4" height="16" rx="1" fill="currentColor"/>'),
   grid:S('<rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/>'),
-  palette:S('<path d="M12 3a9 9 0 000 18c1.2 0 2-.8 2-2 0-.6-.3-1-.6-1.4-.3-.4-.6-.8-.6-1.4a2 2 0 012-2h2.2A4.8 4.8 0 0021 9.4C21 5.9 17 3 12 3z"/><circle cx="7.5" cy="10" r="1.2" fill="currentColor" stroke="none"/><circle cx="9.5" cy="6.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="14.5" cy="6.5" r="1.2" fill="currentColor" stroke="none"/>')
+  palette:S('<path d="M12 3a9 9 0 000 18c1.2 0 2-.8 2-2 0-.6-.3-1-.6-1.4-.3-.4-.6-.8-.6-1.4a2 2 0 012-2h2.2A4.8 4.8 0 0021 9.4C21 5.9 17 3 12 3z"/><circle cx="7.5" cy="10" r="1.2" fill="currentColor" stroke="none"/><circle cx="9.5" cy="6.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="14.5" cy="6.5" r="1.2" fill="currentColor" stroke="none"/>'),
+  layers:S('<path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/>')
 };
 var APPS=[
   {id:'chat',name:'聊天',icon:ICONS.chat},
@@ -396,10 +396,10 @@ var APPS=[
 ];
 function appById(id){return APPS.filter(function(a){return a.id===id})[0]}
 var SCENES={
-  study:{name:'一起学习',sub:'安静地并肩',g:'linear-gradient(155deg,#5b7f9e,#31485f)',leave:true},
-  work:{name:'一起工作',sub:'专注不打扰',g:'linear-gradient(155deg,#a08b6a,#5e4f36)',leave:true},
-  sport:{name:'一起运动',sub:'汗水与坚持',g:'linear-gradient(155deg,#6f9a78,#3a5a45)',leave:true},
-  sleep:{name:'一起睡觉',sub:'好好休息',g:'linear-gradient(155deg,#5b5a7e,#2e2d49)',leave:false}
+  study:{name:'一起学习',g:'linear-gradient(150deg,#64849e,#2f455c)',leave:true},
+  work:{name:'一起工作',g:'linear-gradient(150deg,#a8926e,#5b4c33)',leave:true},
+  sport:{name:'一起运动',g:'linear-gradient(150deg,#769c7e,#365342)',leave:true},
+  sleep:{name:'一起睡觉',g:'linear-gradient(150deg,#62618a,#282740)',leave:false}
 };
 var LEAVE_LINES=['我先走啦，回头见。','突然有点事，得先离开一下…','不好意思，今天先到这吧。','下次再一起吧，拜拜。','我得先撤了，你别太累。'];
 var EMOJIS=['😀','😂','🥰','😍','🤔','😴','😭','👍','🎉','💔','🙄','😅','😏','🥺','😡','🤗','😳','🙈','🌙','☕','🌿','✨'];
@@ -409,41 +409,44 @@ var DEFAULT_SURVEYS=[
   {id:'sv2',question:'要不要一起吃饭？',options:['好呀','下次吧']},
   {id:'sv3',question:'你在忙吗？',options:['很忙','不忙']}
 ];
-var STORAGE_KEY='companion_v4';
+var STORAGE_KEY='companion_v5';
 function emptyCall(){return{active:false,type:'voice',direction:'out',startTime:0,ringing:false,ringAt:0}}
+function defaultScreen(){return{bg:'',bgColor:'',accent:'',panelOpacity:null}}
 function defaultItems(){
   return [
-    {kind:'app',id:'chat'},{kind:'app',id:'cards'},{kind:'app',id:'call'},{kind:'app',id:'companion'},
-    {kind:'app',id:'letters'},{kind:'app',id:'settings'},{kind:'app',id:'sound'},{kind:'app',id:'data'}
+    {kind:'widget',id:'w-clock'},
+    {kind:'app',id:'chat'},{kind:'app',id:'cards'},
+    {kind:'app',id:'letters'},{kind:'app',id:'companion'},
+    {kind:'app',id:'call'},{kind:'app',id:'settings'},
+    {kind:'app',id:'sound'},{kind:'app',id:'data'}
   ];
 }
 var DEFAULT_STATE={
-  v:4,
-  profile:{name:'TA',avatar:''},
+  v:5,
+  profile:{name:'TA',avatar:'',myAvatar:''},
   appearance:{
     theme:'auto',fontFamily:'"SimSun","Songti SC","STSong",serif',fontUrl:'',fontSize:16,
     bubbleMeBg:'#34557f',bubbleMeColor:'#ffffff',bubbleThemBg:'#ffffff',bubbleThemColor:'#23211d',
-    bubbleRadius:18,bubbleCSS:'',background:'',panelOpacity:100,
-    panelLight:'#ffffff',panelDark:'#16181c',accent:'#34557f',
+    bubbleRadius:18,bubbleCSS:'',
+    globalBg:'',globalBgColor:'',
     homeBg:'',homeBgColor:'#f4f2ee',homeTextColor:'#23211d',appColor:'#34557f',
-    homeBgOpacity:100,homeDecorImg:'',homeDecorSize:72,homeDecorOpacity:100,
     homeCols:4,homeIconSize:62,homeIconRadius:18,homeGapX:8,homeGapY:24,
-    homeClockColor:'',homeClockSize:56,homeClockWeight:200,homeLabels:true,
-    homeShowDate:true,homeShowGreet:true,
+    panelOpacity:100,panelLight:'#ffffff',panelDark:'#16181c',accent:'#34557f',
     avatarMe1:'#b3936a',avatarMe2:'#7a5f3d',avatarThem1:'#5b86b5',avatarThem2:'#2b4f7a',
     splashTitle:'伴',splashSub:'正在开启',splashBg:'#0f141c',splashTitleColor:'#e9e6e0',splashAccentColor:'#b3936a',
     showName:true,showAvatar:true,showTimestamp:false,showRead:true,readText:'已读',
-    sceneBg:{study:'',work:'',sport:'',sleep:''},videoCallBg:'',letterBg:'',
-    letterPaperColor:'',letterTextColor:'',letterFontSize:16,letterLineHeight:2,letterAlign:'left',
-    compOverlay:42,compTimerSize:3,
+    videoCallBg:'',letterBg:'',letterPaperColor:'',letterTextColor:'',letterFontSize:16,letterLineHeight:2,letterAlign:'left',letterOpacity:1,
+    compOverlay:42,compTimerSize:3,compMode:'immersive',
     appIcons:{}
   },
+  screens:{chat:defaultScreen(),cards:defaultScreen(),call:defaultScreen(),companion:defaultScreen(),letters:defaultScreen(),settings:defaultScreen(),sound:defaultScreen(),data:defaultScreen(),homeedit:defaultScreen()},
   features:{
     replyMin:1,replyMax:3,delayMin:2,delayMax:10,
     proactiveMin:8,proactiveMax:35,
     readNoReply:false,readNoReplyProb:10,
     quote:true,quoteWindow:10,multiSentence:false,separators:'，。～… ',
-    notify:false,sound:true,soundRandom:false,soundSelected:'default',typingText:'正在输入…',
+    notify:false,typingText:'正在输入…',
+    soundSend:true,soundRecv:true,sendSoundId:'default',recvSoundId:'default',soundRandom:false,
     randomEvent:true,keepAwake:false
   },
   sounds:[],emojis:[],
@@ -459,10 +462,13 @@ var DEFAULT_STATE={
   ],blockedGroups:[]},
   messages:[],
   call:emptyCall(),
-  companion:{active:false,scene:'',mode:'countdown',startTime:0,duration:0,invitedBy:'me'},
+  companion:{active:false,scene:'',mode:'countdown',startTime:0,duration:0},
   letters:[],
   surveyBank:clone(DEFAULT_SURVEYS),
-  home:{items:defaultItems(),widgets:[]}
+  home:{
+    items:defaultItems(),
+    widgets:[{id:'w-clock',type:'clock',size:'square'}]
+  }
 };
 var state=null;
 function deepMerge(base,over){
@@ -476,61 +482,86 @@ function deepMerge(base,over){
   }
   return over===undefined?base:over;
 }
+function migrateOld(p){
+  var s=clone(DEFAULT_STATE);
+  if(p.profile){s.profile.name=p.profile.name||'TA';s.profile.avatar=p.profile.avatar||'';s.profile.myAvatar=(p.profile&&p.profile.myAvatar)||''}
+  if(p.cardLibrary)s.cardLibrary=p.cardLibrary;
+  if(p.sounds)s.sounds=p.sounds;
+  if(p.emojis)s.emojis=p.emojis;
+  if(p.surveyBank)s.surveyBank=p.surveyBank;
+  if(p.messages)s.messages=p.messages;
+  if(p.features)s.features=deepMerge(clone(DEFAULT_STATE.features),p.features);
+  if(p.letters&&p.letters.length){
+    s.letters=p.letters.map(function(l){
+      if(l.messages)return l;
+      return {id:l.id||uid(),from:l.from||'them',read:!!l.read,time:l.time||Date.now(),messages:[{from:l.from||'them',text:l.text||'',time:l.time||Date.now()}]};
+    });
+  }
+  return s;
+}
 function loadState(){
   try{
     var raw=localStorage.getItem(STORAGE_KEY);
-    if(raw){state=deepMerge(clone(DEFAULT_STATE),JSON.parse(raw));normalizeHome();return}
-    var old=localStorage.getItem('companion_state_v3');
-    if(old){
-      var p=JSON.parse(old);
-      state=clone(DEFAULT_STATE);
-      if(p.profile)state.profile=p.profile;
-      if(p.cardLibrary)state.cardLibrary=p.cardLibrary;
-      if(p.letters)state.letters=p.letters;
-      if(p.sounds)state.sounds=p.sounds;
-      if(p.emojis)state.emojis=p.emojis;
-      if(p.surveyBank)state.surveyBank=p.surveyBank;
-      if(p.messages)state.messages=p.messages;
-      if(p.features)state.features=deepMerge(clone(DEFAULT_STATE.features),p.features);
-      if(p.appearance)state.appearance=deepMerge(clone(DEFAULT_STATE.appearance),p.appearance);
-      normalizeHome();saveNow();return;
+    if(raw){state=deepMerge(clone(DEFAULT_STATE),JSON.parse(raw));normalize();return}
+    var keys=['companion_v4','companion_state_v3','companion_state_v2'];
+    for(var i=0;i<keys.length;i++){
+      var old=localStorage.getItem(keys[i]);
+      if(old){state=migrateOld(JSON.parse(old));normalize();saveNow();return}
     }
   }catch(e){}
   state=clone(DEFAULT_STATE);
 }
-function normalizeHome(){
-  if(!state.home)state.home={items:defaultItems(),widgets:[]};
+function normalize(){
+  Object.keys(DEFAULT_STATE.screens).forEach(function(k){
+    if(!state.screens[k])state.screens[k]=defaultScreen();
+  });
+  if(!state.home)state.home={items:defaultItems(),widgets:[{id:'w-clock',type:'clock',size:'square'}]};
   if(!Array.isArray(state.home.items)||!state.home.items.length)state.home.items=defaultItems();
   if(!Array.isArray(state.home.widgets))state.home.widgets=[];
+  if(!state.home.widgets.length)state.home.widgets.push({id:'w-clock',type:'clock',size:'square'});
   var seen={};
   state.home.items=state.home.items.filter(function(it){
     if(!it||!it.kind)return false;
+    if(it.kind==='gap'){var g='g'+(seen.gap=(seen.gap||0));seen[g]=1;return true}
     if(it.kind==='app'){if(!appById(it.id)||seen['a'+it.id])return false;seen['a'+it.id]=1;return true}
-    if(it.kind==='widget'){var w=state.home.widgets.filter(function(x){return x.id===it.id})[0];if(!w||seen['w'+it.id])return false;seen['w'+it.id]=1;return true}
+    if(it.kind==='widget'){
+      var w=state.home.widgets.filter(function(x){return x.id===it.id})[0];
+      if(!w||seen['w'+it.id])return false;seen['w'+it.id]=1;return true;
+    }
     return false;
   });
   APPS.forEach(function(a){if(!seen['a'+a.id])state.home.items.push({kind:'app',id:a.id})});
 }
 var saveTimer=null;
 function save(){if(saveTimer)return;saveTimer=setTimeout(function(){saveTimer=null;saveNow()},180)}
-function saveNow(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state))}catch(e){toast('存储空间不足，请清理图片/文件')}}
+function saveNow(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state))}catch(e){toast('存储空间不足，请清理图片')}}
 function currentTheme(){var t=state.appearance.theme;if(t==='auto')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';return t}
-function applyTheme(){
-  document.documentElement.setAttribute('data-theme',currentTheme());
-  document.documentElement.style.setProperty('--accent',state.appearance.accent||'#34557f');
-  applyPanel();
-}
-function hexToRgb(hex){
-  hex=(hex||'#ffffff').replace('#','');
-  if(hex.length===3)hex=hex.charAt(0)+hex.charAt(0)+hex.charAt(1)+hex.charAt(1)+hex.charAt(2)+hex.charAt(2);
-  var r=parseInt(hex.slice(0,2),16),g=parseInt(hex.slice(2,4),16),b=parseInt(hex.slice(4,6),16);
-  return [isNaN(r)?255:r,isNaN(g)?255:g,isNaN(b)?255:b];
-}
-function applyPanel(){
-  var ap=state.appearance;
-  var op=Math.max(0,Math.min(1,(ap.panelOpacity==null?100:ap.panelOpacity)/100));
-  var rgb=hexToRgb(currentTheme()==='dark'?ap.panelDark:ap.panelLight);
-  document.documentElement.style.setProperty('--panel-bg','rgba('+rgb[0]+','+rgb[1]+','+rgb[2]+','+op+')');
+function panelRGB(dark){return hexToRgb(dark?state.appearance.panelDark:state.appearance.panelLight)}
+function applyGlobalTheme(){
+  var a=state.appearance,dark=currentTheme()==='dark';
+  document.documentElement.setAttribute('data-theme',dark?'dark':'light');
+  document.documentElement.style.setProperty('--accent',a.accent||'#34557f');
+  document.documentElement.style.setProperty('--panel-bg',rgbaOf(dark?a.panelDark:a.panelLight,(a.panelOpacity==null?100:a.panelOpacity)/100));
+  document.documentElement.style.setProperty('--home-bg',a.homeBgColor||'#f4f2ee');
+  document.documentElement.style.setProperty('--home-text',a.homeTextColor||'#23211d');
+  document.documentElement.style.setProperty('--app-color',a.appColor||'#34557f');
+  document.documentElement.style.setProperty('--his',(a.homeIconSize||62)+'px');
+  document.documentElement.style.setProperty('--hir',(a.homeIconRadius||18)+'px');
+  document.documentElement.style.setProperty('--hgx',(a.homeGapX||8)+'px');
+  document.documentElement.style.setProperty('--hgy',(a.homeGapY||24)+'px');
+  document.documentElement.style.setProperty('--bub-me',a.bubbleMeBg);
+  document.documentElement.style.setProperty('--bub-me-t',a.bubbleMeColor);
+  document.documentElement.style.setProperty('--bub-them',a.bubbleThemBg);
+  document.documentElement.style.setProperty('--bub-them-t',a.bubbleThemColor);
+  document.documentElement.style.setProperty('--bub-r',a.bubbleRadius+'px');
+  document.documentElement.style.setProperty('--span-bg',a.splashBg||'#0f141c');
+  document.documentElement.style.setProperty('--span-t',a.splashTitleColor||'#e9e6e0');
+  document.documentElement.style.setProperty('--span-a',a.splashAccentColor||'#b3936a');
+  document.documentElement.style.setProperty('--lt-op',(a.letterOpacity==null?1:a.letterOpacity));
+  var st=$id('cust-css');
+  if(!st){st=document.createElement('style');st.id='cust-css';document.head.appendChild(st)}
+  st.textContent=(a.bubbleCSS||'');
+  applyFont();
 }
 function applyFont(){
   document.documentElement.style.fontSize=state.appearance.fontSize+'px';
@@ -553,52 +584,37 @@ function applyFont(){
   }
   document.documentElement.style.setProperty('--font',fam);
 }
-function applyBubbles(){
-  var a=state.appearance,r=document.documentElement.style;
-  r.setProperty('--bub-me',a.bubbleMeBg);
-  r.setProperty('--bub-me-t',a.bubbleMeColor);
-  r.setProperty('--bub-them',a.bubbleThemBg);
-  r.setProperty('--bub-them-t',a.bubbleThemColor);
-  r.setProperty('--bub-r',a.bubbleRadius+'px');
-  var st=$id('bcss');
-  if(!st){st=document.createElement('style');st.id='bcss';document.head.appendChild(st)}
-  st.textContent=a.bubbleCSS||'';
+function applyScreenTheme(key){
+  var el=$id(key==='home'?'home':'screen-'+key);
+  if(!el)return;
+  var t=state.screens[key];
+  var a=state.appearance,dark=currentTheme()==='dark';
+  el.style.backgroundImage=(t&&t.bg)?'url("'+t.bg+'")':'none';
+  el.style.backgroundColor=(t&&t.bgColor)?t.bgColor:(key==='home'?(a.homeBgColor||'#f4f2ee'):'var(--bg)');
+  if(key!=='home'){
+    var op=(t&&t.panelOpacity!=null)?t.panelOpacity:a.panelOpacity;
+    el.style.setProperty('--panel-bg',rgbaOf(dark?a.panelDark:a.panelLight,(op==null?100:op)/100));
+    if(t&&t.accent)el.style.setProperty('--accent',t.accent);
+    else el.style.removeProperty('--accent');
+  }
 }
-function applyHomeVars(){
-  var a=state.appearance,r=document.documentElement.style,d=currentTheme()==='dark';
-  r.setProperty('--home-bg',a.homeBgColor||'#f4f2ee');
-  r.setProperty('--home-text',a.homeTextColor||'#23211d');
-  r.setProperty('--app-color',a.appColor||'#34557f');
-  r.setProperty('--hc',a.homeCols||4);
-  r.setProperty('--his',(a.homeIconSize||62)+'px');
-  r.setProperty('--hir',(a.homeIconRadius||18)+'px');
-  r.setProperty('--hgx',(a.homeGapX||8)+'px');
-  r.setProperty('--hgy',(a.homeGapY||24)+'px');
-  r.setProperty('--hcs',(a.homeClockSize||56)+'px');
-  r.setProperty('--hcw',a.homeClockWeight||200);
-  var lp=$id('letter-paper-style');
-  if(!lp){lp=document.createElement('style');lp.id='letter-paper-style';document.head.appendChild(lp)}
-  lp.textContent='.letter-paper{background-color:'+(a.letterPaperColor||(d?'#1c1813':'#faf6ec'))+';color:'+(a.letterTextColor||(d?'#e8e1d4':'#2b261f'))+';font-size:'+(a.letterFontSize||16)+'px;line-height:'+(a.letterLineHeight||2)+';text-align:'+(a.letterAlign||'left')+'}';
-  var cs=$id('comp-style');
-  if(!cs){cs=document.createElement('style');cs.id='comp-style';document.head.appendChild(cs)}
-  cs.textContent='.comp-veil{background:rgba(0,0,0,'+((a.compOverlay==null?42:a.compOverlay)/100)+')}.comp-timer{font-size:'+(a.compTimerSize||3)+'rem}.lp-body{text-align:'+(a.letterAlign||'left')+'}';
+function applyAll(){
+  applyGlobalTheme();
+  applyScreenTheme('home');
+  ['chat','cards','call','companion','letters','settings','homeedit','sound','data'].forEach(applyScreenTheme);
+  var sp=$id('splash');
+  if(sp){
+    var t=qs('.sp-title',sp),s=qs('.sp-sub',sp);
+    if(t)t.textContent=state.appearance.splashTitle||'伴';
+    if(s)s.textContent=state.appearance.splashSub||'';
+  }
 }
-function applySplash(){
-  var a=state.appearance,r=document.documentElement.style;
-  r.setProperty('--sp-bg',a.splashBg||'#0f141c');
-  r.setProperty('--sp-t',a.splashTitleColor||'#e9e6e0');
-  r.setProperty('--sp-a',a.splashAccentColor||'#b3936a');
-  var sp=$id('splash');if(!sp)return;
-  var t=qs('.sp-title',sp),s=qs('.sp-sub',sp);
-  if(t)t.textContent=a.splashTitle||'伴';
-  if(s)s.textContent=a.splashSub||'';
-}
-function applyAll(){applyTheme();applyFont();applyBubbles();applyHomeVars();applySplash()}
 function openApp(id){
   $id('home').classList.remove('active');
   qsa('.screen.sub').forEach(function(s){s.classList.remove('active')});
   var s=$id('screen-'+id);
   if(s)s.classList.add('active');
+  applyScreenTheme(id);
   if(id==='chat')renderChat();
   else if(id==='cards')renderCards();
   else if(id==='call')renderCallApp();
@@ -613,7 +629,7 @@ function goHome(){
   closeModal();
   qsa('.screen.sub').forEach(function(s){s.classList.remove('active')});
   $id('home').classList.add('active');
-  updateClock();
+  applyScreenTheme('home');
 }
 function isOpen(id){return $id('screen-'+id).classList.contains('active')}
 function toast(text,ms){
@@ -629,37 +645,68 @@ function showWait(text){hideWait();waitEl=document.createElement('div');waitEl.c
 function hideWait(){if(waitEl&&waitEl.parentNode){waitEl.remove();waitEl=null}}
 var audioCtx=null;
 function ctxGet(){audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();return audioCtx}
-function synthPop(){
-  try{
-    var c=ctxGet(),t=c.currentTime,o=c.createOscillator(),g=c.createGain();
-    o.type='sine';o.frequency.setValueAtTime(740,t);o.frequency.exponentialRampToValueAtTime(520,t+.09);
-    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.15,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+.16);
-    o.connect(g).connect(c.destination);o.start(t);o.stop(t+.18);
+function tone(ctx,freq,start,dur,gain,type){
+  var o=ctx.createOscillator(),g=ctx.createGain();
+  o.type=type||'sine';o.frequency.setValueAtTime(freq,start);
+  g.gain.setValueAtTime(0.0001,start);
+  g.gain.exponentialRampToValueAtTime(gain||.14,start+.012);
+  g.gain.exponentialRampToValueAtTime(0.0001,start+dur);
+  o.connect(g).connect(ctx.destination);
+  o.start(start);o.stop(start+dur+.02);
+}
+function synthSend(){
+  try{var c=ctxGet(),t=c.currentTime;
+    var o=c.createOscillator(),g=c.createGain();
+    o.type='triangle';
+    o.frequency.setValueAtTime(920,t);
+    o.frequency.exponentialRampToValueAtTime(620,t+.1);
+    g.gain.setValueAtTime(.0001,t);
+    g.gain.exponentialRampToValueAtTime(.13,t+.01);
+    g.gain.exponentialRampToValueAtTime(.0001,t+.14);
+    o.connect(g).connect(c.destination);o.start(t);o.stop(t+.16);
+  }catch(e){}
+}
+function synthRecv(){
+  try{var c=ctxGet(),t=c.currentTime;
+    tone(c,784,t,.16,.11,'sine');
+    tone(c,1046.5,t+.14,.26,.12,'sine');
   }catch(e){}
 }
 function synthRing(){
-  try{
-    var c=ctxGet(),t0=c.currentTime;
-    [880,660,880,660].forEach(function(f,i){
-      var o=c.createOscillator(),g=c.createGain(),t=t0+i*.28;
-      o.type='sine';o.frequency.value=f;
-      g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.12,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.22);
-      o.connect(g).connect(c.destination);o.start(t);o.stop(t+.24);
-    });
+  try{var c=ctxGet(),t0=c.currentTime;
+    [880,660,880,660].forEach(function(f,i){tone(c,f,t0+i*.28,.2,.11,'sine')});
   }catch(e){}
 }
+function resolveSound(id){
+  if(!id||id==='default')return null;
+  return state.sounds.filter(function(s){return s.id===id})[0]||null;
+}
+function playCustomOr(id,fallback){
+  var s=resolveSound(id);
+  if(s&&s.src){try{new Audio(s.src).play().catch(function(){fallback()})}catch(e){fallback()}}
+  else fallback();
+}
+var sendList=['default'],recvList=['default'];
+function pickSoundId(list){
+  if(state.features.soundRandom){
+    var pool=['default'].concat(state.sounds.map(function(s){return s.id}));
+    return pick(pool);
+  }
+  return list[0];
+}
 function playSendSound(){
-  if(!state.features.sound)return;
-  var list=[{id:'default',name:'默认',src:null}].concat(state.sounds);
-  var ch=state.features.soundRandom?pick(list):(list.filter(function(s){return s.id===state.features.soundSelected})[0]||list[0]);
-  if(!ch)return;
-  if(!ch.src){synthPop();return}
-  try{new Audio(ch.src).play().catch(function(){})}catch(e){}
+  if(!state.features.soundSend)return;
+  playCustomOr(pickSoundId([state.features.sendSoundId||'default']),synthSend);
+}
+function playRecvSound(){
+  if(!state.features.soundRecv)return;
+  playCustomOr(pickSoundId([state.features.recvSoundId||'default']),synthRecv);
 }
 function playSoundById(id){
-  if(id==='default'){synthPop();return}
-  var s=state.sounds.filter(function(x){return x.id===id})[0];
-  if(s){try{new Audio(s.src).play().catch(function(){})}catch(e){}}
+  if(!id||id==='default'){synthSend();return}
+  var s=resolveSound(id);
+  if(s&&s.src){try{new Audio(s.src).play().catch(function(){})}catch(e){}}
+  else synthSend();
 }
 function notifyMsg(text){
   if(!state.features.notify)return;
@@ -669,17 +716,14 @@ function notifyMsg(text){
 var wakeLock=null;
 function requestWakeLock(){
   if(!state.features.keepAwake)return;
-  try{
-    if('wakeLock' in navigator&&!wakeLock){
-      navigator.wakeLock.request('screen').then(function(l){wakeLock=l;l.addEventListener('release',function(){wakeLock=null})}).catch(function(){});
-    }
-  }catch(e){}
+  try{if('wakeLock' in navigator&&!wakeLock){navigator.wakeLock.request('screen').then(function(l){wakeLock=l;l.addEventListener('release',function(){wakeLock=null})}).catch(function(){})}}catch(e){}
 }
 function releaseWakeLock(){try{if(wakeLock){wakeLock.release();wakeLock=null}}catch(e){}}
 var avUid=0;
 function avatarHTML(mine){
   var a=state.appearance,p=state.profile;
-  if(!mine&&p.avatar)return '<img class="avatar-img" src="'+p.avatar+'" alt="">';
+  var src=mine?p.myAvatar:p.avatar;
+  if(src)return '<img class="avatar-img" src="'+src+'" alt="">';
   var ch=mine?'我':((p.name||'TA').trim().charAt(0)||'TA');
   var id='avg'+(++avUid);
   var c1=mine?a.avatarMe1:a.avatarThem1,c2=mine?a.avatarMe2:a.avatarThem2;
@@ -688,104 +732,97 @@ function avatarHTML(mine){
 function buildHome(){
   var a=state.appearance;
   var h=$id('home');
-  var bgStyle='';
-  if(a.homeBg){
-    bgStyle='<div class="home-bg" style="background-image:url(\''+a.homeBg+'\');opacity:'+((a.homeBgOpacity==null?100:a.homeBgOpacity)/100)+'"></div>';
-  }
-  var decor='';
-  if(a.homeDecorImg){
-    decor='<div class="home-decor"><img src="'+a.homeDecorImg+'" style="width:'+(a.homeDecorSize||72)+'%;opacity:'+((a.homeDecorOpacity==null?100:a.homeDecorOpacity)/100)+'"></div>';
-  }
-  h.innerHTML=bgStyle+'<div class="home-inner">'
-    +'<div class="home-top">'
-    +'<div class="home-clock" id="home-clock" style="color:'+(a.homeClockColor||a.homeTextColor)+'">--:--</div>'
-    +'<div class="home-row"><span id="home-date"></span><span class="home-greet" id="home-greet"></span></div>'
-    +'</div>'
-    +decor
-    +'<div class="home-grid" id="home-grid"></div>'
-    +'</div>';
+  var html='';
+  if(a.homeBg)html+='<div style="position:absolute;inset:0;background-image:url(\''+a.homeBg+'\');background-size:cover;background-position:center;opacity:'+((a.homeBgOpacity==null?100:a.homeBgOpacity)/100)+';pointer-events:none"></div>';
+  html+='<div class="home-inner"><div class="home-grid" id="home-grid"></div></div>';
+  h.innerHTML=html;
+  if(a.globalBg)h.style.backgroundImage='url("'+a.globalBg+'")';
   renderGrid();
-  updateClock();
+}
+function clockSVG(id){
+  return '<svg viewBox="0 0 100 100">'
+    +'<circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".22"/>'
+    +'<circle cx="50" cy="50" r="38" fill="none" stroke="currentColor" stroke-width="0.6" opacity=".1"/>'
+    +[[50,10],[50,90],[10,50],[90,50]].map(function(p){return '<circle cx="'+p[0]+'" cy="'+p[1]+'" r="1.6" fill="currentColor" opacity=".5"/>'}).join('')
+    +'<line class="ck-h" x1="50" y1="50" x2="50" y2="28" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" style="transform-origin:50px 50px"/>'
+    +'<line class="ck-m" x1="50" y1="50" x2="50" y2="18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" style="transform-origin:50px 50px"/>'
+    +'<line class="ck-s" x1="50" y1="56" x2="50" y2="15" stroke="currentColor" stroke-width="1" stroke-linecap="round" opacity=".55" style="transform-origin:50px 50px"/>'
+    +'<circle cx="50" cy="50" r="2.4" fill="currentColor"/>'
+    +'</svg>';
 }
 function renderGrid(){
   var g=$id('home-grid');if(!g)return;
   var a=state.appearance;
+  g.style.gridTemplateColumns='repeat('+(a.homeCols||4)+',1fr)';
   var html='';
   state.home.items.forEach(function(it){
+    if(it.kind==='gap'){html+='<div class="gap-item"></div>';return}
     if(it.kind==='app'){
       var app=appById(it.id);if(!app)return;
       var custom=a.appIcons&&a.appIcons[it.id];
-      var tile= custom ? '<img src="'+custom+'">' : app.icon;
       html+='<button type="button" class="app-icon" data-app="'+it.id+'">'
-        +'<span class="app-tile">'+tile+'</span>'
-        +(a.homeLabels?'<span class="app-name">'+app.name+'</span>':'')
+        +'<span class="app-tile">'+(custom?'<img src="'+custom+'">':app.icon)+'</span>'
         +'</button>';
     }else if(it.kind==='widget'){
       var w=state.home.widgets.filter(function(x){return x.id===it.id})[0];
       if(!w)return;
-      if(w.type==='image'){
-        html+='<div class="hw" style="grid-column:span 2">'
-          +'<div class="hw-img" style="background-image:'+(w.src?'url(\''+w.src+'\')':'none')+'">'
-          +(w.src?'':ICONS.image)+'</div></div>';
+      var cls=w.size==='wide'?'w-wide':'w-square';
+      if(w.type==='clock'){
+        html+='<div class="'+cls+' w-clock" data-clock="'+w.id+'">'+clockSVG(w.id)+'</div>';
+      }else if(w.type==='image'){
+        html+='<div class="'+cls+' w-img" style="background-image:'+(w.src?'url(\''+w.src+'\')':'none')+';opacity:'+((w.opacity==null?100:w.opacity)/100)+'">'
+          +(w.src?'':'<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:var(--text2)">'+ICONS.image+'</div>')+'</div>';
       }else if(w.type==='music'){
-        html+='<div class="hw-music">'
-          +'<div class="hwm-cover">'+ICONS.music+'</div>'
-          +'<div class="hwm-main"><div class="hwm-name">'+esc(w.name||'未设置音乐')+'</div>'
-          +'<div class="hwm-bar" data-wid="'+w.id+'"><div class="hwm-fill" id="fill-'+w.id+'"></div></div></div>'
-          +'<button type="button" class="hwm-btn" data-playwid="'+w.id+'">'+ICONS.play+'</button>'
+        html+='<div class="'+cls+' w-music" data-music="'+w.id+'" style="opacity:'+((w.opacity==null?100:w.opacity)/100)+'">'
+          +'<div class="wm-cover" style="'+(w.src?'background-image:url(\''+w.src+'\')':'')+'"></div>'
+          +'<div class="wm-info"><div class="wm-name">'+esc(w.name||'为这段日子配首歌')+'</div>'
+          +'<div class="wm-sub">'+(w.audioSrc?'点按播放':'装饰')+'</div></div>'
+          +'<button type="button" class="icon-btn" data-mplay="'+w.id+'" style="color:var(--home-text)">'+ICONS.play+'</button>'
           +'</div>';
       }
     }
   });
   g.innerHTML=html;
   qsa('[data-app]',g).forEach(function(b){b.addEventListener('click',function(){openApp(b.dataset.app)})});
-  qsa('[data-playwid]',g).forEach(function(b){b.addEventListener('click',function(){toggleHomeMusic(b.dataset.playwid)})});
-  qsa('.hwm-bar',g).forEach(function(b){b.addEventListener('click',function(e){
-    var w=state.home.widgets.filter(function(x){return x.id===b.dataset.wid})[0];
-    if(!w)return;
-    var au=homeAudio;if(!au||!au.duration)return;
-    var rect=b.getBoundingClientRect();
-    au.currentTime=((e.clientX-rect.left)/rect.width)*au.duration;
-  })});
+  qsa('[data-mplay]',g).forEach(function(b){
+    b.addEventListener('click',function(){
+      var w=state.home.widgets.filter(function(x){return x.id===b.dataset.mplay})[0];
+      if(!w)return;
+      if(!w.audioSrc){toast('可在桌面编辑里为它绑定音频');return}
+      toggleMusicWidget(w);
+    });
+  });
+  tickClock();
 }
-var homeAudio=new Audio();homeAudio.loop=true;
-var homeAudioId='';
-function toggleHomeMusic(wid){
-  var w=state.home.widgets.filter(function(x){return x.id===wid})[0];
-  if(!w||!w.src){toast('未设置音乐');return}
-  if(homeAudioId!==wid){
-    homeAudio.pause();homeAudio.src=w.src;homeAudioId=wid;
-  }
-  if(homeAudio.paused){
-    homeAudio.play().then(function(){updateMusicBtns()}).catch(function(){toast('无法播放')});
-  }else{
-    homeAudio.pause();updateMusicBtns();
-  }
+var musicAudio=new Audio();musicAudio.loop=true;var musicPlayingId='';
+function toggleMusicWidget(w){
+  if(musicPlayingId!==w.id){musicAudio.pause();musicAudio.src=w.audioSrc;musicPlayingId=w.id}
+  if(musicAudio.paused){musicAudio.play().catch(function(){toast('无法播放')})}else{musicAudio.pause()}
 }
-function updateMusicBtns(){
-  qsa('[data-playwid]').forEach(function(b){
-    b.innerHTML=(homeAudioId===b.dataset.playwid&&!homeAudio.paused)?ICONS.pause:ICONS.play;
+musicAudio.addEventListener('play',function(){markMusic(true)});
+musicAudio.addEventListener('pause',function(){markMusic(false)});
+function markMusic(on){
+  qsa('[data-music]').forEach(function(el){
+    var isCur=el.dataset.music===musicPlayingId;
+    el.classList.toggle('playing',isCur&&on);
+    var b=qs('[data-mplay]',el);
+    if(b)b.innerHTML=isCur&&on?ICONS.pause:ICONS.play;
   });
 }
-homeAudio.addEventListener('timeupdate',function(){
-  var f=$id('fill-'+homeAudioId);
-  if(f&&homeAudio.duration)f.style.width=(homeAudio.currentTime/homeAudio.duration*100)+'%';
-});
-homeAudio.addEventListener('play',updateMusicBtns);
-homeAudio.addEventListener('pause',updateMusicBtns);
-function updateClock(){
-  var n=new Date();
-  var c=$id('home-clock');
-  if(c)c.textContent=pad2(n.getHours())+':'+pad2(n.getMinutes());
-  var d=$id('home-date');
-  if(d){var days=['日','一','二','三','四','五','六'];d.textContent=(n.getMonth()+1)+'月'+n.getDate()+'日 周'+days[n.getDay()];d.style.display=state.appearance.homeShowDate?'':'none'}
-  var gr=$id('home-greet');
-  if(gr){gr.textContent=greeting(n.getHours());gr.style.display=state.appearance.homeShowGreet?'':'none'}
+function tickClock(){
+  if(!isOpen('home')&&!$id('home').classList.contains('active'))return;
+  var now=new Date();
+  var s=now.getSeconds(),m=now.getMinutes()+s/60,h=(now.getHours()%12)+m/60;
+  qsa('[data-clock]').forEach(function(el){
+    var sh=qs('.ck-s',el),mh=qs('.ck-m',el),hh=qs('.ck-h',el);
+    if(sh)sh.style.transform='rotate('+(s*6)+'deg)';
+    if(mh)mh.style.transform='rotate('+(m*6)+'deg)';
+    if(hh)hh.style.transform='rotate('+(h*30)+'deg)';
+  });
 }
-function greeting(h){if(h<5)return'夜深了';if(h<9)return'早上好';if(h<12)return'上午好';if(h<14)return'中午好';if(h<18)return'下午好';if(h<23)return'晚上好';return'夜深了'}
-var MAX_RENDER=260,MAX_STORE=800;
+var MAX_RENDER=240,MAX_STORE=700;
 var typingCount=0;
-var revealed={},renderedIds={};
+var revealed={};
 function trimMessages(){if(state.messages.length>MAX_STORE)state.messages=state.messages.slice(-MAX_STORE)}
 function addSystem(text){
   state.messages.push({id:uid(),from:'sys',type:'system',text:text,time:Date.now()});
@@ -803,10 +840,7 @@ function buildThemContent(){
   var seps=(f.separators||' ').split('');if(!seps.length)seps=[' '];
   if(f.multiSentence&&Math.random()<.5){
     var n=rnd(2,4),parts=[],imgs=[];
-    for(var i=0;i<n;i++){
-      var c=pickCard();
-      if(c){if(c.image)imgs.push(c.image);else parts.push(c.text)}
-    }
+    for(var i=0;i<n;i++){var c=pickCard();if(c){if(c.image)imgs.push(c.image);else parts.push(c.text)}}
     if(imgs.length)return{type:'image',image:pick(imgs)};
     if(parts.length){
       var out='';
@@ -831,6 +865,7 @@ function pushThem(content){
   var msg=Object.assign({id:uid(),from:'them',time:Date.now(),read:true,quote:maybeQuote()},content);
   state.messages.push(msg);trimMessages();save();
   if(isOpen('chat'))renderMessages();
+  playRecvSound();
   notifyMsg(content.type==='image'?'[图片]':content.type==='emoji'?'[表情]':content.type==='survey'?'[问卷]':content.text);
 }
 function markUserRead(){
@@ -862,8 +897,7 @@ function setTyping(on){
   if(isOpen('chat')){updateChatHeader();renderMessages()}
 }
 function updateChatHeader(){
-  var el=$id('chat-name-el');
-  if(!el)return;
+  var el=$id('chat-name-el');if(!el)return;
   if(typingCount>0){el.textContent=state.features.typingText;el.classList.add('typing')}
   else{el.textContent=state.profile.name;el.classList.remove('typing')}
 }
@@ -882,39 +916,32 @@ function renderChat(){
     +(state.appearance.showAvatar?'<span class="chat-avatar">'+avatarHTML(false)+'</span>':'')
     +(state.appearance.showName?'<span class="chat-name" id="chat-name-el">'+esc(state.profile.name)+'</span>':'')
     +'</div>'
-    +'<button type="button" class="icon-btn" id="chat-menu">'+ICONS.menu+'</button>'
-    +'</header>'
+    +'<button type="button" class="icon-btn" id="chat-menu">'+ICONS.menu+'</button></header>'
     +'<div class="chat-body" id="chat-body"><div class="chat-msgs" id="chat-msgs"></div></div>'
-    +'<footer class="chat-footer">'
-    +'<div class="chat-bar">'
+    +'<footer class="chat-footer"><div class="chat-bar">'
     +'<button type="button" class="bar-btn" id="bar-voice">'+ICONS.mic+'</button>'
     +'<div class="bar-field"><input class="chat-field" id="chat-field" placeholder="说点什么…" autocomplete="off"></div>'
     +'<button type="button" class="bar-send" id="bar-send">发送</button>'
     +'<button type="button" class="bar-btn" id="bar-emoji">'+ICONS.smile+'</button>'
     +'<button type="button" class="bar-btn" id="bar-plus">'+ICONS.plus+'</button>'
-    +'</div>'
-    +'<div class="panel" id="panel-emoji"></div>'
-    +'<div class="panel" id="panel-ext"></div>'
-    +'</footer>';
-  var body=$id('chat-body');
-  if(state.appearance.background)body.style.backgroundImage='url("'+state.appearance.background+'")';
+    +'</div><div class="panel" id="panel-emoji"></div><div class="panel" id="panel-ext"></div></footer>';
   $id('chat-menu').addEventListener('click',function(){
     openSheet([
       {label:'发送问卷',icon:ICONS.clipboard,action:openSurveyPicker},
       {label:'拍一拍',icon:ICONS.hand,action:patAction},
-      {label:'清空聊天',icon:ICONS.trash,danger:true,action:function(){state.messages=[];save();renderMessages()}},
-      {label:'字卡库',icon:ICONS.cards,action:function(){openApp('cards')}},
-      {label:'设置',icon:ICONS.settings,action:function(){openApp('settings')}}
+      {label:'界面与配色',icon:ICONS.palette,action:function(){openScreenStyle('chat')}},
+      {label:'清空聊天',icon:ICONS.trash,danger:true,action:function(){state.messages=[];save();renderMessages()}}
     ]);
   });
   var field=$id('chat-field'),sendBtn=$id('bar-send');
   field.addEventListener('input',function(){sendBtn.classList.toggle('show',!!field.value.trim())});
-  field.addEventListener('focus',function(){closePanels()});
+  field.addEventListener('focus',closePanels);
   field.addEventListener('keydown',function(e){if(e.key==='Enter')sendMe()});
   sendBtn.addEventListener('click',sendMe);
   $id('bar-voice').addEventListener('click',function(){toast('语音是装饰按钮')});
   $id('bar-emoji').addEventListener('click',function(){togglePanel('emoji')});
   $id('bar-plus').addEventListener('click',function(){togglePanel('ext')});
+  applyScreenTheme('chat');
   updateChatHeader();
   renderMessages();
 }
@@ -928,14 +955,10 @@ function togglePanel(name){
 function renderEmojiPanel(){
   var p=$id('panel-emoji');if(!p)return;
   var body='';
-  if(emojiTab==='emoji'){
-    body='<div class="emoji-grid">'+EMOJIS.map(function(e){return '<button type="button" class="emoji-cell" data-emoji="'+e+'">'+e+'</button>'}).join('')+'</div>';
-  }else if(emojiTab==='kao'){
-    body='<div class="emoji-grid">'+KAOMOJI.map(function(e){return '<button type="button" class="emoji-cell kao" data-kao="'+esc(e)+'">'+esc(e)+'</button>'}).join('')+'</div>';
-  }else{
-    body=state.emojis.length
-      ? '<div class="emoji-grid">'+state.emojis.map(function(e){return '<button type="button" class="emoji-cell" data-stk="'+e.id+'"><img src="'+e.src+'"></button>'}).join('')+'</div>'
-      : '<div class="empty" style="padding:16px 0">还没有图片表情</div>';
+  if(emojiTab==='emoji')body='<div class="emoji-grid">'+EMOJIS.map(function(e){return '<button type="button" class="emoji-cell" data-emoji="'+e+'">'+e+'</button>'}).join('')+'</div>';
+  else if(emojiTab==='kao')body='<div class="emoji-grid">'+KAOMOJI.map(function(e){return '<button type="button" class="emoji-cell kao" data-kao="'+esc(e)+'">'+esc(e)+'</button>'}).join('')+'</div>';
+  else{
+    body=state.emojis.length?'<div class="emoji-grid">'+state.emojis.map(function(e){return '<button type="button" class="emoji-cell" data-stk="'+e.id+'"><img src="'+e.src+'"></button>'}).join('')+'</div>':'<div class="empty" style="padding:16px 0">还没有图片表情</div>';
     body+='<button type="button" class="btn full" id="stk-add" style="margin-top:12px">添加图片表情</button>';
   }
   p.innerHTML='<div class="emoji-tabs">'
@@ -952,10 +975,7 @@ function renderEmojiPanel(){
   })});
   var add=$id('stk-add');
   if(add)add.addEventListener('click',function(){
-    pickImage(240,.8).then(function(src){
-      if(!src)return;
-      state.emojis.push({id:uid(),src:src});save();toast('已添加');renderEmojiPanel();
-    });
+    pickImage(240,.8).then(function(src){if(!src)return;state.emojis.push({id:uid(),src:src});save();toast('已添加');renderEmojiPanel()});
   });
 }
 function renderExtPanel(){
@@ -967,6 +987,8 @@ function renderExtPanel(){
     +'<button type="button" class="ext-item" data-ext="img"><span class="ext-ic">'+ICONS.image+'</span>发送图片</button>'
     +'<button type="button" class="ext-item" data-ext="file"><span class="ext-ic">'+ICONS.file+'</span>发送文件</button>'
     +'<button type="button" class="ext-item" data-ext="music"><span class="ext-ic">'+ICONS.music+'</span>发送音乐</button>'
+    +'<button type="button" class="ext-item" data-ext="survey"><span class="ext-ic">'+ICONS.clipboard+'</span>问卷</button>'
+    +'<button type="button" class="ext-item" data-ext="pat"><span class="ext-ic">'+ICONS.hand+'</span>拍一拍</button>'
     +'</div>';
   qsa('[data-ext]',p).forEach(function(b){b.addEventListener('click',function(){extAction(b.dataset.ext)})});
 }
@@ -974,6 +996,8 @@ function extAction(kind){
   closePanels();
   if(kind==='video'){dialCall('video');return}
   if(kind==='poke'){setTyping(true);setTimeout(function(){pushThem(buildThemContent());setTyping(false)},rnd(1200,3000));return}
+  if(kind==='pat'){patAction();return}
+  if(kind==='survey'){openSurveyPicker();return}
   if(kind==='img'){pickImage(800,.75).then(function(src){if(src)pushMe({type:'image',image:src})});return}
   if(kind==='file'){
     var inp=document.createElement('input');inp.type='file';
@@ -1161,7 +1185,8 @@ function viewImage(src){
 }
 function patAction(){
   addSystem('你拍了拍 '+state.profile.name);
-  if(Math.random()<.6)setTimeout(function(){addSystem(state.profile.name+'拍了拍你')},rnd(1200,3000));
+  playSendSound();
+  if(Math.random()<.6)setTimeout(function(){addSystem(state.profile.name+'拍了拍你');playRecvSound()},rnd(1200,3000));
 }
 function openSurveyPicker(){
   var items=state.surveyBank.map(function(s){return{label:s.question,icon:ICONS.clipboard,action:function(){sendSurvey(s)}}});
@@ -1180,12 +1205,15 @@ function answerSurveyAuto(mid){
   var n=rnd(1,m.q.options.length),idx=[];
   m.q.options.forEach(function(o,i){idx.push(i)});
   idx.sort(function(){return Math.random()-.5}).slice(0,n).forEach(function(i){m.q.options[i].checked=true});
-  m.answered=true;save();if(isOpen('chat'))renderMessages();
+  m.answered=true;save();
+  if(isOpen('chat'))renderMessages();
+  playRecvSound();
 }
 function answerSurvey(m,i){
   if(m.answered)return;
   m.q.options[i].checked=true;m.answered=true;save();
   if(isOpen('chat'))renderMessages();
+  playSendSound();
   setTimeout(function(){addSystem('你回答了问卷')},700);
 }
 function openNewSurvey(){
@@ -1202,7 +1230,9 @@ function openNewSurvey(){
 }
 function renderCallApp(){
   var el=$id('screen-call');
-  el.innerHTML='<header class="topbar"><button type="button" class="icon-btn" data-back>'+ICONS.back+'</button><div class="topbar-title">电话</div><span class="topbar-spacer"></span></header>'
+  el.innerHTML='<header class="topbar"><button type="button" class="icon-btn" data-back>'+ICONS.back+'</button>'
+    +'<div class="topbar-title">电话</div>'
+    +'<button type="button" class="icon-btn" id="call-style">'+ICONS.palette+'</button></header>'
     +'<div class="scroll">'
     +'<div class="card" style="padding:24px;display:flex;flex-direction:column;align-items:center;gap:14px">'
     +'<div style="width:80px;height:80px;border-radius:50%;overflow:hidden">'+avatarHTML(false)+'</div>'
@@ -1212,6 +1242,7 @@ function renderCallApp(){
     +'<button type="button" class="btn" id="dial-c" style="padding:12px 20px;background:var(--brown)">'+ICONS.video+' 视频</button>'
     +'</div></div>'
     +'<section><h3>通话记录</h3><div class="card" id="call-log"></div></section></div>';
+  $id('call-style').addEventListener('click',function(){openScreenStyle('call')});
   $id('dial-v').addEventListener('click',function(){dialCall('voice')});
   $id('dial-c').addEventListener('click',function(){dialCall('video')});
   var logs=state.messages.filter(function(m){return m.type==='call'}).slice(-20).reverse();
@@ -1294,8 +1325,7 @@ function renderCallOverlay(){
   }else{
     btns='<div class="call-btns"><button type="button" class="call-btn hang" id="cb-cancel"><span class="circle">'+ICONS.hangup+'</span><span class="lbl">取消</span></button></div>';
   }
-  ov.innerHTML='<div class="call-status"><div class="call-name">'+esc(state.profile.name)+'</div>'+status+'</div>'
-    +'<div class="call-visual">'+visual+'</div>'+btns;
+  ov.innerHTML='<div class="call-name">'+esc(state.profile.name)+'</div>'+status+'<div class="call-visual">'+visual+'</div>'+btns;
   if(c.active){
     $id('cb-hang').addEventListener('click',hangupCall);
     $id('cb-mute').addEventListener('click',function(){toast('已切换')});
@@ -1378,7 +1408,9 @@ function renderCards(){
   var el=$id('screen-cards');
   var groups=sortedGroups();
   el.innerHTML='<header class="topbar"><button type="button" class="icon-btn" data-back>'+ICONS.back+'</button>'
-    +'<div class="topbar-title">字卡</div><button type="button" class="icon-btn" id="cards-menu">'+ICONS.menu+'</button></header>'
+    +'<div class="topbar-title">字卡</div>'
+    +'<button type="button" class="icon-btn" id="cards-style">'+ICONS.palette+'</button>'
+    +'<button type="button" class="icon-btn" id="cards-menu">'+ICONS.menu+'</button></header>'
     +'<div class="cards-search"><span class="search-ic">'+ICONS.search+'</span>'
     +'<input id="cards-search" placeholder="搜索" value="'+esc(cardsUI.search)+'">'
     +'<button type="button" class="icon-btn" id="cards-sort">'+ICONS.sort+'</button>'
@@ -1392,6 +1424,7 @@ function renderCards(){
     +groups.map(function(g){return '<button type="button" class="chip '+(cardsUI.group===g?'on':'')+'" data-g="'+esc(g)+'">'
       +(state.cardLibrary.blockedGroups.indexOf(g)>=0?'⊘ ':'')+esc(g)+'</button>'}).join('')
     +'<button type="button" class="chip chip-manage" id="groups-manage">分组</button>';
+  $id('cards-style').addEventListener('click',function(){openScreenStyle('cards')});
   $id('cards-menu').addEventListener('click',function(){
     openSheet([
       {label:'批量添加',icon:ICONS.plus,action:openBatchAdd},
@@ -1418,9 +1451,11 @@ function renderCards(){
       {label:'管理分组',icon:ICONS.move,action:openGroupManage}
     ]);
   });
-  $id('cards-sort').addEventListener('click',function(){
+  var sortBtn=$id('cards-sort');
+  if(sortBtn)sortBtn.addEventListener('click',function(){
     cardsUI.sort=cardsUI.sort==='timeDesc'?'timeAsc':cardsUI.sort==='timeAsc'?'alpha':'timeDesc';
     renderCardList();
+    toast(cardsUI.sort==='alpha'?'按内容排序':cardsUI.sort==='timeAsc'?'按时间正序':'按时间倒序');
   });
   $id('cards-batch').addEventListener('click',function(){cardsUI.batch=!cardsUI.batch;cardsUI.selected={};renderCards()});
   $id('cards-add').addEventListener('click',function(){openAddCard('')});
@@ -1590,17 +1625,19 @@ function exportCardsTxt(){
 }
 var compLeaveTimer=null;
 function renderCompanion(){
-  if(state.companion.active){renderCompanionActive();return}
+  if(state.companion.active){renderCompActive();return}
   var el=$id('screen-companion');
   el.innerHTML='<header class="topbar"><button type="button" class="icon-btn" data-back>'+ICONS.back+'</button>'
-    +'<div class="topbar-title">陪伴</div><span class="topbar-spacer"></span></header>'
-    +'<div class="scroll"><section><h3>选择场景</h3><div class="scene-grid">'
+    +'<div class="topbar-title">陪伴</div>'
+    +'<button type="button" class="icon-btn" id="comp-style">'+ICONS.palette+'</button></header>'
+    +'<div class="scroll"><div class="scene-grid">'
     +Object.keys(SCENES).map(function(k){
-      var s=SCENES[k],img=state.appearance.sceneBg[k];
+      var s=SCENES[k],img=state.screens['comp-'+k]&&state.screens['comp-'+k].bg;
       return '<div class="scene-card" data-scene="'+k+'" style="background-image:'+(img?'url(\''+img+'\')':s.g)+'">'
-        +'<div><div class="sc-name">'+s.name+'</div><div class="sc-sub">'+s.sub+'</div></div></div>';
+        +'<div class="sc-name">'+s.name+'</div></div>';
     }).join('')
-    +'</div></section><div style="text-align:center;color:var(--text2);font-size:.8rem">点场景发起邀请，对方也可能来邀请你</div></div>';
+    +'</div></div>';
+  $id('comp-style').addEventListener('click',function(){openScreenStyle('companion')});
   qsa('[data-scene]',el).forEach(function(c){c.addEventListener('click',function(){chooseCompanion(c.dataset.scene)})});
 }
 function chooseCompanion(scene){
@@ -1641,7 +1678,7 @@ function inviteCompanion(scene,mode,min){
 function startCompanion(scene,mode,min){
   state.companion={active:true,scene:scene,mode:mode,startTime:Date.now(),duration:mode==='countdown'?Math.max(1,min)*60000:0};
   save();requestWakeLock();
-  if(isOpen('companion'))renderCompanionActive();
+  if(isOpen('companion'))renderCompActive();
   scheduleLeave();
 }
 function scheduleLeave(){
@@ -1675,25 +1712,40 @@ function endCompanion(logged){
   releaseWakeLock();
   if(isOpen('companion'))renderCompanion();
 }
-function renderCompanionActive(){
-  var s=state.companion,sc=SCENES[s.scene],bg=state.appearance.sceneBg[s.scene];
+function renderCompActive(){
+  var s=state.companion,sc=SCENES[s.scene];
+  var bg=state.screens['comp-'+s.scene]&&state.screens['comp-'+s.scene].bg;
+  var mode=state.appearance.compMode||'immersive';
   var el=$id('screen-companion');
-  el.innerHTML='<header class="topbar"><button type="button" class="icon-btn" data-back>'+ICONS.back+'</button>'
-    +'<div class="topbar-title">'+sc.name+'</div><span class="topbar-spacer"></span></header>'
-    +'<div class="comp-active" style="background-image:'+(bg?'url(\''+bg+'\')':sc.g)+'">'
-    +'<div class="comp-veil"></div>'
-    +'<div class="comp-inner"><div class="comp-scene-name">'+sc.name+'</div>'
-    +'<div class="comp-timer" id="comp-timer">--:--</div>'
-    +'<div class="comp-hint">'+(s.mode==='countdown'?'剩余时间':'已经陪伴')+'</div>'
-    +'<div class="comp-actions"><button type="button" class="btn" id="comp-chat">去聊天</button>'
-    +'<button type="button" class="btn end" id="comp-end">结束陪伴</button></div></div></div>';
+  var inner='<div class="comp-name">'+sc.name+'</div>'
+    +'<div class="comp-time" id="comp-time">--:--</div>'
+    +'<div class="comp-btns"><button type="button" class="comp-btn" id="comp-chat">去聊天</button>'
+    +'<button type="button" class="comp-btn end" id="comp-end">结束</button></div>';
+  if(mode==='card'){
+    el.innerHTML='<header class="topbar"><button type="button" class="icon-btn" data-back>'+ICONS.back+'</button>'
+      +'<div class="topbar-title">'+sc.name+'</div><span class="topbar-spacer"></span></header>'
+      +'<div class="comp-full"'+(bg?' style="background-image:url(\''+bg+'\')"':' style="background:'+sc.g+'"')+'>'
+      +'<div class="veil" style="background:rgba(0,0,0,'+((state.appearance.compOverlay==null?42:state.appearance.compOverlay)/100)+')"></div>'
+      +'<div class="comp-card">'+inner+'</div></div>';
+  }else{
+    el.innerHTML='<header class="topbar"><button type="button" class="icon-btn" data-back>'+ICONS.back+'</button>'
+      +'<div class="topbar-title">'+sc.name+'</div>'
+      +'<button type="button" class="icon-btn" id="comp-style">'+ICONS.palette+'</button></header>'
+      +'<div class="comp-full'+(mode==='minimal'?' minimal':'')+'"'+(mode==='minimal'?'':' style="background-image:'+(bg?'url(\''+bg+'\')':'none')+';background-color:'+(bg?'#000':'transparent')+';background-image:'+(bg?'url(\''+bg+'\')':sc.g))+'">'
+      +(mode==='minimal'?'':'<div class="veil" style="background:rgba(0,0,0,'+((state.appearance.compOverlay==null?42:state.appearance.compOverlay)/100)+')"></div>')
+      +'<div class="comp-inner">'+inner+'</div></div>';
+    var st=$id('comp-style');
+    if(st)st.addEventListener('click',function(){openScreenStyle('companion')});
+  }
+  var ct=$id('comp-time');
+  if(ct)ct.style.fontSize=(state.appearance.compTimerSize||3.2)+'rem';
   $id('comp-chat').addEventListener('click',function(){openApp('chat')});
   $id('comp-end').addEventListener('click',function(){endCompanion(false)});
   updateCompTimer(false);
 }
 function updateCompTimer(fromTick){
   var s=state.companion;if(!s.active)return;
-  var t=$id('comp-timer');if(!t)return;
+  var t=$id('comp-time');if(!t)return;
   var passed=Date.now()-s.startTime;
   if(s.mode==='countdown'){
     var left=s.duration-passed;
@@ -1713,6 +1765,7 @@ function incomingCompanionInvite(){
     +'<br>'+(mode==='countdown'?('约'+min+'分钟'):'好好休息模式')+'</div>'
     +'<div class="dialog-btns"><button type="button" class="dialog-btn" id="ci-rej">拒绝</button>'
     +'<button type="button" class="dialog-btn primary" id="ci-acc">接受</button></div></div>';
+  playRecvSound();
   notifyMsg('邀请你'+SCENES[scene].name);
   var t=setTimeout(function(){
     if(handled)return;handled=true;closeModal();addSystem('你错过了'+SCENES[scene].name+'邀请');
@@ -1738,36 +1791,69 @@ function renderLetters(){
   var el=$id('screen-letters');
   var list=state.letters.slice().sort(function(a,b){return b.time-a.time});
   el.innerHTML='<header class="topbar"><button type="button" class="icon-btn" data-back>'+ICONS.back+'</button>'
-    +'<div class="topbar-title">信件</div><button type="button" class="icon-btn" id="letter-new">'+ICONS.pen+'</button></header>'
+    +'<div class="topbar-title">信件</div>'
+    +'<button type="button" class="icon-btn" id="letter-style">'+ICONS.palette+'</button>'
+    +'<button type="button" class="icon-btn" id="letter-new">'+ICONS.pen+'</button></header>'
     +'<div class="scroll"><div id="letter-list"></div></div>';
+  $id('letter-style').addEventListener('click',function(){openScreenStyle('letters')});
   $id('letter-new').addEventListener('click',function(){openComposeLetter()});
   var wrap=$id('letter-list');
   if(!list.length){wrap.innerHTML='<div class="empty">还没有信件</div>';return}
   wrap.innerHTML='';
   list.forEach(function(l){
+    var last=l.messages[l.messages.length-1]||{text:'',time:l.time};
     var d=document.createElement('div');d.className='letter-item';
-    d.innerHTML='<div class="letter-head"><span>'+(l.from==='me'?'我写的':'来自 '+esc(state.profile.name))+'</span>'
-      +'<span style="display:flex;align-items:center">'+fmtTime(l.time)+(l.from==='them'&&!l.read?'<span class="letter-dot"></span>':'')+'</span></div>'
-      +'<div class="letter-preview">'+esc(l.text)+'</div>';
-    d.addEventListener('click',function(){openLetterView(l.id)});
+    d.innerHTML='<div class="letter-head"><span>'+(l.from==='me'?'我写的信':'来自 '+esc(state.profile.name))+' · '+l.messages.length+' 封</span>'
+      +'<span style="display:flex;align-items:center">'+fmtTime(last.time)+(l.from==='them'&&!l.read?'<span class="letter-dot"></span>':'')+'</span></div>'
+      +'<div class="letter-preview">'+esc(last.text)+'</div>';
+    d.addEventListener('click',function(){openLetterThread(l.id)});
     wrap.appendChild(d);
   });
 }
-function openLetterView(id){
+function openLetterThread(id){
   var l=state.letters.filter(function(x){return x.id===id})[0];
   if(!l)return;
-  if(l.from==='them'&&!l.read){l.read=true;save();renderLetters()}
-  var d=new Date(l.time),ds=d.getFullYear()+'.'+pad2(d.getMonth()+1)+'.'+pad2(d.getDate());
-  var bg=state.appearance.letterBg;
-  openDialog({
-    title:'',
-    content:'<div class="letter-paper" '+(bg?'style="background-image:url(\''+bg+'\');background-size:cover"':'')+'>'
-      +'<div class="lp-date">'+ds+'</div><div class="lp-body">'+esc(l.text)+'</div>'
-      +'<div class="lp-sign">'+(l.from==='me'?'—— 我':'—— '+esc(state.profile.name))+'</div></div>',
-    buttons:[{label:'关闭'},{label:l.from==='them'?'回信':'再写一封',primary:true,action:function(close){close();openComposeLetter()}}]
+  if(l.from==='them'&&!l.read){l.read=true;save()}
+  currentLetterId=id;
+  openApp('letterview');
+  renderLetterThread();
+}
+var currentLetterId='';
+function renderLetterThread(){
+  var l=state.letters.filter(function(x){return x.id===currentLetterId})[0];
+  var el=$id('screen-letterview');
+  if(!l){el.innerHTML='<div class="empty">信件不存在</div>';return}
+  el.innerHTML='<header class="topbar"><button type="button" class="icon-btn" data-back>'+ICONS.back+'</button>'
+    +'<div class="topbar-title">'+esc(state.profile.name)+' 的信</div>'
+    +'<button type="button" class="icon-btn" id="lt-style">'+ICONS.palette+'</button></header>'
+    +'<div class="lv-body" id="lv-body"></div>'
+    +'<div class="lv-bar"><input class="chat-field" id="lv-input" placeholder="回信…" style="flex:1;background:var(--bg3);border-radius:18px;padding:9px 14px">'
+    +'<button type="button" class="bar-send show" id="lv-send">寄出</button></div>';
+  var body=$id('lv-body');
+  var ltBg=state.screens.letterview&&state.screens.letterview.bg;
+  if(ltBg)body.style.backgroundImage='url("'+ltBg+'")';
+  body.innerHTML='';
+  l.messages.forEach(function(m){
+    var d=document.createElement('div');
+    d.className='lt-bubble '+(m.from==='me'?'lt-me':'lt-them');
+    d.innerHTML=esc(m.text)+'<div class="lt-meta">'+(m.from==='me'?'我':esc(state.profile.name))+' · '+fmtTime(m.time)+'</div>';
+    body.appendChild(d);
   });
-  var tt=qs('.dialog-title',modalRoot);
-  if(tt&&!tt.textContent)tt.style.display='none';
+  body.scrollTop=body.scrollHeight;
+  $id('lt-style').addEventListener('click',function(){openScreenStyle('letterview')});
+  $id('lv-send').addEventListener('click',function(){
+    var inp=$id('lv-input');
+    var text=inp.value.trim();if(!text)return;
+    inp.value='';
+    l.messages.push({from:'me',text:text,time:Date.now()});
+    l.time=Date.now();save();renderLetterThread();playSendSound();
+    setTimeout(function(){
+      l.messages.push({from:'them',text:letterTextFromCards(),time:Date.now()});
+      l.time=Date.now();save();
+      if(currentLetterId===l.id)renderLetterThread();
+      playRecvSound();notifyMsg('回了一封信');
+    },rnd(6000,16000));
+  });
 }
 function openComposeLetter(){
   openDialog({
@@ -1776,28 +1862,68 @@ function openComposeLetter(){
     buttons:[{label:'取消'},{label:'寄出',primary:true,action:function(close){
       var text=modalRoot.querySelector('#lt-text').value.trim();
       if(!text){toast('内容为空');return}
-      state.letters.push({id:uid(),from:'me',text:text,time:Date.now(),read:true});
-      save();close();addSystem('你写了一封信');toast('已寄出');
+      var now=Date.now();
+      var l={id:uid(),from:'me',read:true,time:now,messages:[{from:'me',text:text,time:now}]};
+      state.letters.push(l);
+      save();close();addSystem('你写了一封信');playSendSound();toast('已寄出');
       if(isOpen('letters'))renderLetters();
       setTimeout(function(){
-        state.letters.push({id:uid(),from:'them',text:letterTextFromCards(),time:Date.now(),read:false});
-        save();addSystem('收到一封回信');notifyMsg('给你回了一封信');
+        l.messages.push({from:'them',text:letterTextFromCards(),time:Date.now()});
+        l.time=Date.now();save();
+        addSystem('收到一封回信');
+        playRecvSound();notifyMsg('给你回了一封信');
         if(isOpen('letters'))renderLetters();
+        if(currentLetterId===l.id)renderLetterThread();
       },rnd(8000,20000));
     }}]
   });
 }
 function incomingLetter(){
-  state.letters.push({id:uid(),from:'them',text:letterTextFromCards(),time:Date.now(),read:false});
-  save();addSystem('收到一封来信');notifyMsg('给你写了一封信');
+  var now=Date.now();
+  state.letters.push({id:uid(),from:'them',read:false,time:now,messages:[{from:'them',text:letterTextFromCards(),time:now}]});
+  save();addSystem('收到一封来信');playRecvSound();notifyMsg('给你写了一封信');
   if(isOpen('letters'))renderLetters();
 }
-var homeEditOrder={};
+function openScreenStyle(key){
+  var t=state.screens[key];
+  if(!t){t=defaultScreen();state.screens[key]=t}
+  var a=state.appearance;
+  var op=(t.panelOpacity==null)?(a.panelOpacity==null?100:a.panelOpacity):t.panelOpacity;
+  openDialog({
+    title:'界面样式',
+    content:'<div class="set-row" style="padding:10px 0;border:none"><span class="set-label">背景图</span>'
+      +'<span class="set-ctrl"><button type="button" class="btn small" id="ss-bgup">上传</button>'
+      +'<button type="button" class="btn small" id="ss-bgclr">清除</button></span></div>'
+      +'<div class="set-row" style="padding:10px 0;border:none"><span class="set-label">背景色</span>'
+      +'<span class="set-ctrl"><input type="color" id="ss-bgcolor" value="'+(t.bgColor||'#ffffff')+'">'
+      +'<button type="button" class="btn small" id="ss-bgcolorclr">默认</button></span></div>'
+      +'<div class="set-row" style="padding:10px 0;border:none"><span class="set-label">强调色</span>'
+      +'<span class="set-ctrl"><input type="color" id="ss-accent" value="'+(t.accent||a.accent)+'">'
+      +'<button type="button" class="btn small" id="ss-accentclr">跟随</button></span></div>'
+      +'<div class="set-row" style="padding:10px 0;border:none"><span class="set-label">面板透明度</span>'
+      +'<span class="set-ctrl"><input type="range" id="ss-op" min="0" max="100" value="'+op+'"><b id="ss-op-v">'+op+'%</b></span></div>',
+    buttons:[{label:'完成',primary:true}]
+  });
+  $id('ss-bgup').addEventListener('click',function(){
+    pickImage(1000,.78).then(function(src){if(src){t.bg=src;save();applyScreenTheme(key);if(key==='companion')renderCompanion();toast('已设置')}});
+  });
+  $id('ss-bgclr').addEventListener('click',function(){t.bg='';save();applyScreenTheme(key);toast('已清除')});
+  $id('ss-bgcolor').addEventListener('input',function(e){t.bgColor=e.target.value;save();applyScreenTheme(key)});
+  $id('ss-bgcolorclr').addEventListener('click',function(){t.bgColor='';save();applyScreenTheme(key);toast('已恢复')});
+  $id('ss-accent').addEventListener('input',function(e){t.accent=e.target.value;save();applyScreenTheme(key)});
+  $id('ss-accentclr').addEventListener('click',function(){t.accent='';save();applyScreenTheme(key);toast('已跟随')});
+  $id('ss-op').addEventListener('input',function(e){
+    t.panelOpacity=+e.target.value;
+    $id('ss-op-v').textContent=e.target.value+'%';
+    save();applyScreenTheme(key);
+  });
+}
 function renderHomeEdit(){
   var el=$id('screen-homeedit');
   var a=state.appearance;
   el.innerHTML='<header class="topbar"><button type="button" class="icon-btn" data-back>'+ICONS.back+'</button>'
-    +'<div class="topbar-title">桌面</div><span class="topbar-spacer"></span></header>'
+    +'<div class="topbar-title">桌面</div>'
+    +'<button type="button" class="icon-btn" id="he-style">'+ICONS.palette+'</button></header>'
     +'<div class="scroll">'
     +'<section><h3>布局</h3><div class="card">'
     +'<div class="set-row"><div class="set-label">每行列数</div><div class="set-ctrl"><div class="seg" id="he-cols">'
@@ -1807,27 +1933,27 @@ function renderHomeEdit(){
     +rangeRow('图标圆角','he-radius',6,34,1,a.homeIconRadius)
     +rangeRow('行间距','he-gapy',8,48,1,a.homeGapY)
     +rangeRow('列间距','he-gapx',0,26,1,a.homeGapX)
-    +swRow('显示图标名称','appearance.homeLabels',a.homeLabels)
-    +'<div class="set-row"><div class="set-label">时钟大小</div><div class="set-ctrl"><input type="range" id="he-hcs" min="32" max="88" step="1" value="'+a.homeClockSize+'"><b id="he-hcs-v">'+a.homeClockSize+'</b></div></div>'
-    +'<div class="set-row"><div class="set-label">时钟粗细</div><div class="set-ctrl"><div class="seg" id="he-hcw">'
-    +[[200,'细'],[300,'常'],[500,'中'],[700,'粗']].map(function(p){return '<button type="button" data-w="'+p[0]+'" class="'+(a.homeClockWeight===p[0]?'on':'')+'">'+p[1]+'</button>'}).join('')
-    +'</div></div></div>'
-    +swRow('显示日期','appearance.homeShowDate',a.homeShowDate)
-    +swRow('显示问候','appearance.homeShowGreet',a.homeShowGreet)
     +'</div></section>'
     +'<section><h3>图标顺序</h3><div class="card" id="he-order"></div></section>'
     +'<section><h3>小组件</h3><div class="card" id="he-widgets"></div>'
-    +'<div class="set-row" style="margin-top:10px;border-radius:16px;background:var(--panel-bg);box-shadow:var(--shadow);border:none;gap:10px">'
-    +'<button type="button" class="btn" id="he-add-img" style="flex:1;padding:10px">+ 图片组件</button>'
-    +'<button type="button" class="btn" id="he-add-music" style="flex:1;padding:10px;background:var(--brown)">+ 音乐组件</button>'
+    +'<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">'
+    +'<button type="button" class="btn small" id="he-add-clock-s">+ 时钟·方</button>'
+    +'<button type="button" class="btn small" id="he-add-clock-w">+ 时钟·宽</button>'
+    +'<button type="button" class="btn small" id="he-add-img-s">+ 图片·方</button>'
+    +'<button type="button" class="btn small" id="he-add-img-w">+ 图片·宽</button>'
+    +'<button type="button" class="btn small" id="he-add-music-s">+ 唱片·方</button>'
+    +'<button type="button" class="btn small" id="he-add-music-w">+ 唱片·宽</button>'
+    +'<button type="button" class="btn small" id="he-add-gap">+ 空格</button>'
     +'</div></section>'
-    +'<section><h3>背景与装饰</h3><div class="card">'
-    +'<div class="set-row"><div class="set-label">主屏背景</div><div class="set-ctrl"><button type="button" class="btn small" id="he-bgup">上传</button><button type="button" class="btn small" id="he-bgclr">清除</button></div></div>'
-    +'<div class="set-row"><div class="set-label">背景透明度</div><div class="set-ctrl"><input type="range" id="he-bgop" min="0" max="100" value="'+(a.homeBgOpacity||100)+'"><b id="he-bgop-v">'+(a.homeBgOpacity||100)+'%</b></div></div>'
-    +'<div class="set-row"><div class="set-label">装饰图片</div><div class="set-ctrl"><button type="button" class="btn small" id="he-decup">上传</button><button type="button" class="btn small" id="he-decclr">清除</button></div></div>'
-    +'<div class="set-row"><div class="set-label">装饰大小</div><div class="set-ctrl"><input type="range" id="he-decs" min="20" max="100" value="'+(a.homeDecorSize||72)+'"><b id="he-decs-v">'+(a.homeDecorSize||72)+'%</b></div></div>'
-    +'<div class="set-row"><div class="set-label">装饰透明度</div><div class="set-ctrl"><input type="range" id="he-deco" min="0" max="100" value="'+(a.homeDecorOpacity||100)+'"><b id="he-deco-v">'+(a.homeDecorOpacity||100)+'%</b></div></div>'
-    +'</div></section></div>';
+    +'<section><h3>主屏背景</h3><div class="card">'
+    +'<div class="set-row"><div class="set-label">背景图</div><div class="set-ctrl"><button type="button" class="btn small" id="he-bgup">上传</button><button type="button" class="btn small" id="he-bgclr">清除</button></div></div>'
+    +rangeRow('背景透明度','he-bgop',0,100,1,(a.homeBgOpacity==null?100:a.homeBgOpacity))
+    +'<div class="set-row"><div class="set-label">背景色</div><div class="set-ctrl"><input type="color" data-color="homeBgColor" value="'+a.homeBgColor+'"></div></div>'
+    +'<div class="set-row"><div class="set-label">文字色</div><div class="set-ctrl"><input type="color" data-color="homeTextColor" value="'+a.homeTextColor+'"></div></div>'
+    +'<div class="set-row"><div class="set-label">图标色</div><div class="set-ctrl"><input type="color" data-color="appColor" value="'+a.appColor+'"></div></div>'
+    +'</div></section>'
+    +'</div>';
+  $id('he-style').addEventListener('click',function(){openScreenStyle('homeedit')});
   bindHomeEdit();
   renderOrderList();
   renderWidgetList();
@@ -1837,22 +1963,37 @@ function rangeRow(label,id,min,max,step,val){
     +'<input type="range" id="'+id+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+val+'">'
     +'<b id="'+id+'-v">'+val+'</b></div></div>';
 }
-function swRow(label,path,val){
-  return '<div class="set-row"><div class="set-label">'+label+'</div><div class="set-ctrl">'
-    +'<button type="button" class="switch '+(val?'on':'')+'" data-sw="'+path+'"><span class="knob"></span></button></div></div>';
-}
 function renderOrderList(){
   var wrap=$id('he-order');if(!wrap)return;
   var html='';
   state.home.items.forEach(function(it,i){
-    if(it.kind!=='app')return;
-    var app=appById(it.id);if(!app)return;
-    html+='<div class="ed-row"><span class="ed-ic">'+app.icon+'</span>'
-      +'<span class="ed-name">'+app.name+'</span>'
-      +'<button type="button" class="ed-btn" data-up="'+i+'" '+(i<=0?'disabled':'')+'>'+ICONS.up+'</button>'
-      +'<button type="button" class="ed-btn" data-dn="'+i+'" '+(i>=state.home.items.length-1?'disabled':'')+'>'+ICONS.down+'</button>'
-      +'<button type="button" class="ed-btn" data-iconapp="'+it.id+'">'+ICONS.image+'</button>'
-      +'</div>';
+    if(it.kind==='gap'){
+      html+='<div class="ed-row"><span class="ed-ic">'+ICONS.grid+'</span><span class="ed-name">空格</span>'
+        +'<button type="button" class="ed-btn" data-up="'+i+'" '+(i<=0?'disabled':'')+'>'+ICONS.up+'</button>'
+        +'<button type="button" class="ed-btn" data-dn="'+i+'" '+(i>=state.home.items.length-1?'disabled':'')+'>'+ICONS.down+'</button>'
+        +'<button type="button" class="ed-btn del" data-rm="'+i+'">'+ICONS.trash+'</button></div>';
+      return;
+    }
+    if(it.kind==='app'){
+      var app=appById(it.id);if(!app)return;
+      html+='<div class="ed-row"><span class="ed-ic">'+app.icon+'</span><span class="ed-name">'+app.name+'</span>'
+        +'<button type="button" class="ed-btn" data-up="'+i+'" '+(i<=0?'disabled':'')+'>'+ICONS.up+'</button>'
+        +'<button type="button" class="ed-btn" data-dn="'+i+'" '+(i>=state.home.items.length-1?'disabled':'')+'>'+ICONS.down+'</button>'
+        +'<button type="button" class="ed-btn" data-iconapp="'+it.id+'">'+ICONS.image+'</button></div>';
+      return;
+    }
+    if(it.kind==='widget'){
+      var w=state.home.widgets.filter(function(x){return x.id===it.id})[0];
+      if(!w)return;
+      var nm=w.type==='clock'?'时钟':w.type==='image'?'图片组件':'唱片组件';
+      html+='<div class="ed-row"><span class="ed-ic">'+(w.type==='music'?ICONS.music:w.type==='image'?ICONS.image:ICONS.grid)+'</span>'
+        +'<span class="ed-name">'+nm+' · '+(w.size==='wide'?'宽':'方')+'</span>'
+        +'<button type="button" class="ed-btn" data-up="'+i+'" '+(i<=0?'disabled':'')+'>'+ICONS.up+'</button>'
+        +'<button type="button" class="ed-btn" data-dn="'+i+'" '+(i>=state.home.items.length-1?'disabled':'')+'>'+ICONS.down+'</button>'
+        +'<button type="button" class="ed-btn" data-wsize="'+w.id+'">'+ICONS.layers+'</button>'
+        +'<button type="button" class="ed-btn" data-wedit="'+w.id+'">'+ICONS.pen+'</button>'
+        +'<button type="button" class="ed-btn del" data-wdel="'+w.id+'">'+ICONS.trash+'</button></div>';
+    }
   });
   wrap.innerHTML=html;
   qsa('[data-up]',wrap).forEach(function(b){
@@ -1871,6 +2012,12 @@ function renderOrderList(){
       save();renderOrderList();renderGrid();
     });
   });
+  qsa('[data-rm]',wrap).forEach(function(b){
+    b.addEventListener('click',function(){
+      state.home.items.splice(+b.dataset.rm,1);
+      save();renderOrderList();renderGrid();
+    });
+  });
   qsa('[data-iconapp]',wrap).forEach(function(b){
     b.addEventListener('click',function(){
       pickImage(180,.85).then(function(src){
@@ -1881,72 +2028,12 @@ function renderOrderList(){
       });
     });
   });
-}
-function renderWidgetList(){
-  var wrap=$id('he-widgets');if(!wrap)return;
-  if(!state.home.widgets.length){wrap.innerHTML='<div class="empty" style="padding:24px 0">还没有小组件</div>';return}
-  wrap.innerHTML='';
-  state.home.widgets.forEach(function(w,i){
-    var d=document.createElement('div');d.className='ed-row';
-    d.innerHTML='<span class="ed-ic">'+(w.type==='music'?ICONS.music:ICONS.image)+'</span>'
-      +'<span class="ed-name">'+(w.type==='music'?('音乐 · '+esc(w.name||'未设置')):'图片组件')+'</span>'
-      +'<button type="button" class="ed-btn" data-wup="'+i+'" '+(i<=0?'disabled':'')+'>'+ICONS.up+'</button>'
-      +'<button type="button" class="ed-btn" data-wdn="'+i+'" '+(i>=state.home.widgets.length-1?'disabled':'')+'>'+ICONS.down+'</button>'
-      +'<button type="button" class="ed-btn" data-wedit="'+w.id+'">'+ICONS.pen+'</button>'
-      +'<button type="button" class="ed-btn del" data-wdel="'+w.id+'">'+ICONS.trash+'</button>';
-    wrap.appendChild(d);
-  });
-  qsa('[data-wup]',wrap).forEach(function(b){
+  qsa('[data-wsize]',wrap).forEach(function(b){
     b.addEventListener('click',function(){
-      var i=+b.dataset.wup;
-      var w=state.home.widgets.splice(i,1)[0];
-      state.home.widgets.splice(i-1,0,w);
-      rebuildWidgetItems();save();renderWidgetList();renderGrid();
-    });
-  });
-  qsa('[data-wdn]',wrap).forEach(function(b){
-    b.addEventListener('click',function(){
-      var i=+b.dataset.wdn;
-      var w=state.home.widgets.splice(i,1)[0];
-      state.home.widgets.splice(i+1,0,w);
-      rebuildWidgetItems();save();renderWidgetList();renderGrid();
-    });
-  });
-  qsa('[data-wedit]',wrap).forEach(function(b){
-    b.addEventListener('click',function(){
-      var w=state.home.widgets.filter(function(x){return x.id===b.dataset.wedit})[0];
+      var w=state.home.widgets.filter(function(x){return x.id===b.dataset.wsize})[0];
       if(!w)return;
-      if(w.type==='music'){
-        openDialog({
-          title:'音乐组件',
-          content:'<input id="wm-name" placeholder="名称" value="'+esc(w.name||'')+'">'
-            +'<button type="button" class="btn small" id="wm-up">选择音频文件</button>'
-            +'<input id="wm-url" placeholder="或填写音频URL">',
-          buttons:[{label:'取消'},{label:'保存',primary:true,action:function(close){
-            w.name=modalRoot.querySelector('#wm-name').value.trim()||'音乐';
-            var url=modalRoot.querySelector('#wm-url').value.trim();
-            if(url)w.src=url;
-            if(pendingMusicSrc)w.src=pendingMusicSrc;
-            pendingMusicSrc=null;
-            save();close();renderWidgetList();renderGrid();
-          }}]
-        });
-        var pendingMusicSrc=null;
-        $id('wm-up').addEventListener('click',function(){
-          var inp=document.createElement('input');inp.type='file';inp.accept='audio/*';
-          inp.onchange=function(){
-            var f=inp.files[0];if(!f)return;
-            if(f.size>2500000){toast('音频过大，请用URL');return}
-            readFileDataURL(f).then(function(src){pendingMusicSrc=src;toast('已选择：'+f.name)});
-          };
-          inp.click();
-        });
-      }else{
-        pickImage(900,.82).then(function(src){
-          if(!src)return;
-          w.src=src;save();renderWidgetList();renderGrid();
-        });
-      }
+      w.size=w.size==='wide'?'square':'wide';
+      save();renderOrderList();renderGrid();toast(w.size==='wide'?'已设为宽':'已设为方');
     });
   });
   qsa('[data-wdel]',wrap).forEach(function(b){
@@ -1954,18 +2041,77 @@ function renderWidgetList(){
       var id=b.dataset.wdel;
       state.home.widgets=state.home.widgets.filter(function(x){return x.id!==id});
       state.home.items=state.home.items.filter(function(x){return !(x.kind==='widget'&&x.id===id)});
-      save();renderWidgetList();renderGrid();toast('已删除');
+      save();renderOrderList();renderWidgetList();renderGrid();toast('已删除');
     });
   });
-}
-function rebuildWidgetItems(){
-  var inWidgets={};
-  state.home.items.forEach(function(it){if(it.kind==='widget')inWidgets[it.id]=1});
-  var newItems=state.home.items.filter(function(it){return it.kind==='app'});
-  state.home.widgets.forEach(function(w){
-    newItems.push({kind:'widget',id:w.id});
+  qsa('[data-wedit]',wrap).forEach(function(b){
+    b.addEventListener('click',function(){editWidget(b.dataset.wedit)});
   });
-  state.home.items=newItems;
+}
+function renderWidgetList(){
+  var wrap=$id('he-widgets');if(!wrap)return;
+  if(!state.home.widgets.length){wrap.innerHTML='<div class="empty" style="padding:20px 0">还没有小组件</div>';return}
+  wrap.innerHTML=state.home.widgets.map(function(w){
+    var nm=w.type==='clock'?'时钟':w.type==='image'?'图片组件':'唱片组件';
+    var sub=w.type==='music'?(w.audioSrc?'已绑定音频':'装饰'):'';
+    return '<div class="ed-row"><span class="ed-ic">'+(w.type==='music'?ICONS.music:w.type==='image'?ICONS.image:ICONS.grid)+'</span>'
+      +'<span class="ed-name">'+nm+' · '+(w.size==='wide'?'宽':'方')+(sub?' · '+sub:'')+'</span>'
+      +'<button type="button" class="ed-btn" data-wedit2="'+w.id+'">'+ICONS.pen+'</button></div>';
+  }).join('');
+  qsa('[data-wedit2]',wrap).forEach(function(b){
+    b.addEventListener('click',function(){editWidget(b.dataset.wedit2)});
+  });
+}
+function editWidget(id){
+  var w=state.home.widgets.filter(function(x){return x.id===id})[0];
+  if(!w)return;
+  if(w.type==='clock'){toast('时钟无需设置');return}
+  if(w.type==='image'){
+    openDialog({
+      title:'图片组件',
+      content:'<button type="button" class="btn small" id="wi-up">选择图片</button>'
+        +'<div class="set-row" style="padding:10px 0;border:none"><span class="set-label">透明度</span>'
+        +'<span class="set-ctrl"><input type="range" id="wi-op" min="0" max="100" value="'+(w.opacity==null?100:w.opacity)+'"><b id="wi-op-v">'+(w.opacity==null?100:w.opacity)+'%</b></span></div>',
+      buttons:[{label:'关闭',primary:true}]
+    });
+    $id('wi-up').addEventListener('click',function(){
+      pickImage(900,.82).then(function(src){if(src){w.src=src;save();renderGrid();renderWidgetList();toast('已更新')}});
+    });
+    $id('wi-op').addEventListener('input',function(e){w.opacity=+e.target.value;$id('wi-op-v').textContent=e.target.value+'%';save();renderGrid()});
+    return;
+  }
+  if(w.type==='music'){
+    var pending=null;
+    openDialog({
+      title:'唱片组件',
+      content:'<input id="wm-name" placeholder="显示文字" value="'+esc(w.name||'')+'">'
+        +'<button type="button" class="btn small" id="wm-cover">选择封面</button>'
+        +'<button type="button" class="btn small" id="wm-audio">绑定本地音频</button>'
+        +'<input id="wm-url" placeholder="或填写音频URL">'
+        +'<div class="set-row" style="padding:10px 0;border:none"><span class="set-label">透明度</span>'
+        +'<span class="set-ctrl"><input type="range" id="wm-op" min="0" max="100" value="'+(w.opacity==null?100:w.opacity)+'"><b id="wm-op-v">'+(w.opacity==null?100:w.opacity)+'%</b></span></div>',
+      buttons:[{label:'取消'},{label:'保存',primary:true,action:function(close){
+        w.name=modalRoot.querySelector('#wm-name').value.trim();
+        var url=modalRoot.querySelector('#wm-url').value.trim();
+        if(url)w.audioSrc=url;
+        if(pending)w.audioSrc=pending;
+        save();close();renderGrid();renderWidgetList();toast('已保存');
+      }}]
+    });
+    $id('wm-cover').addEventListener('click',function(){
+      pickImage(300,.85).then(function(src){if(src){w.src=src;save();renderGrid();toast('封面已换')}});
+    });
+    $id('wm-audio').addEventListener('click',function(){
+      var inp=document.createElement('input');inp.type='file';inp.accept='audio/*';
+      inp.onchange=function(){
+        var f=inp.files[0];if(!f)return;
+        if(f.size>2500000){toast('音频过大，请用URL');return}
+        readFileDataURL(f).then(function(src){pending=src;toast('已选择：'+f.name)});
+      };
+      inp.click();
+    });
+    $id('wm-op').addEventListener('input',function(e){w.opacity=+e.target.value;$id('wm-op-v').textContent=e.target.value+'%';save();renderGrid()});
+  }
 }
 function bindHomeEdit(){
   var el=$id('screen-homeedit'),a=state.appearance;
@@ -1973,7 +2119,7 @@ function bindHomeEdit(){
     b.addEventListener('click',function(){
       a.homeCols=+b.dataset.n;
       qsa('#he-cols button',el).forEach(function(x){x.classList.toggle('on',x===b)});
-      applyHomeVars();save();renderGrid();
+      applyGlobalTheme();save();renderGrid();
     });
   });
   function br(id,key,u){
@@ -1981,78 +2127,74 @@ function bindHomeEdit(){
     inp.addEventListener('input',function(){
       a[key]=+inp.value;
       var v=$id(id+'-v');if(v)v.textContent=inp.value+(u||'');
-      applyHomeVars();renderGrid();save();
+      applyGlobalTheme();renderGrid();save();
     });
   }
   br('he-size','homeIconSize','');
   br('he-radius','homeIconRadius','');
   br('he-gapy','homeGapY','');
   br('he-gapx','homeGapX','');
-  br('he-hcs','homeClockSize','');
   br('he-bgop','homeBgOpacity','%');
-  br('he-decs','homeDecorSize','%');
-  br('he-deco','homeDecorOpacity','%');
-  qsa('#he-hcw button',el).forEach(function(b){
-    b.addEventListener('click',function(){
-      a.homeClockWeight=+b.dataset.w;
-      qsa('#he-hcw button',el).forEach(function(x){x.classList.toggle('on',x===b)});
-      applyHomeVars();save();
-    });
-  });
-  qsa('[data-sw]',el).forEach(function(sw){
-    sw.addEventListener('click',function(){
-      var p=sw.dataset.sw,v=!getPath(p);
-      setPath(p,v);sw.classList.toggle('on',v);save();renderGrid();updateClock();
-    });
-  });
   $id('he-bgup').addEventListener('click',function(){
     pickImage(1000,.78).then(function(src){if(src){a.homeBg=src;save();buildHome()}});
   });
   $id('he-bgclr').addEventListener('click',function(){a.homeBg='';save();buildHome()});
-  $id('he-decup').addEventListener('click',function(){
-    pickImage(900,.82).then(function(src){if(src){a.homeDecorImg=src;save();buildHome()}});
-  });
-  $id('he-decclr').addEventListener('click',function(){a.homeDecorImg='';save();buildHome()});
-  $id('he-add-img').addEventListener('click',function(){
-    pickImage(900,.82).then(function(src){
-      if(!src)return;
-      var w={id:uid(),type:'image',src:src};
-      state.home.widgets.push(w);
-      state.home.items.push({kind:'widget',id:w.id});
-      save();renderWidgetList();renderGrid();toast('已添加图片组件');
+  qsa('[data-color]',el).forEach(function(inp){
+    inp.addEventListener('input',function(){
+      a[inp.dataset.color]=inp.value;
+      applyGlobalTheme();buildHome();save();
     });
   });
-  $id('he-add-music').addEventListener('click',function(){
-    var w={id:uid(),type:'music',name:'音乐',src:''};
+  function addWidget(type,size){
+    var w={id:uid(),type:type,size:size,opacity:100};
     state.home.widgets.push(w);
     state.home.items.push({kind:'widget',id:w.id});
-    save();renderWidgetList();renderGrid();toast('已添加音乐组件，点击编辑设置音频');
+    save();renderOrderList();renderWidgetList();renderGrid();
+    toast('已添加');
+    if(type!=='clock')editWidget(w.id);
+  }
+  $id('he-add-clock-s').addEventListener('click',function(){addWidget('clock','square')});
+  $id('he-add-clock-w').addEventListener('click',function(){addWidget('clock','wide')});
+  $id('he-add-img-s').addEventListener('click',function(){addWidget('image','square')});
+  $id('he-add-img-w').addEventListener('click',function(){addWidget('image','wide')});
+  $id('he-add-music-s').addEventListener('click',function(){addWidget('music','square')});
+  $id('he-add-music-w').addEventListener('click',function(){addWidget('music','wide')});
+  $id('he-add-gap').addEventListener('click',function(){
+    state.home.items.push({kind:'gap'});
+    save();renderOrderList();renderGrid();toast('已加空格');
   });
 }
 function renderSettings(){
   var a=state.appearance,f=state.features;
   var el=$id('screen-settings');
+  var screenNames={chat:'聊天',cards:'字卡',call:'电话',companion:'陪伴',letters:'信件',sound:'音效',data:'数据',settings:'设置',homeedit:'桌面编辑',letterview:'信件详情'};
   el.innerHTML='<header class="topbar"><button type="button" class="icon-btn" data-back>'+ICONS.back+'</button>'
   +'<div class="topbar-title">设置</div><span class="topbar-spacer"></span></header>'
   +'<div class="scroll">'
   +'<section><h3>桌面</h3><div class="card">'
-  +'<div class="set-row"><div class="set-label">桌面布局 / 小组件</div><div class="set-ctrl">'
-  +'<button type="button" class="btn small" id="go-homeedit">打开编辑</button></div></div>'
+  +'<div class="set-row"><div class="set-label">布局与小组件</div><div class="set-ctrl"><button type="button" class="btn small" id="go-homeedit">打开编辑</button></div></div>'
   +'</div></section>'
   +'<section><h3>资料</h3><div class="card">'
   +'<div class="set-row"><div class="set-label">名称</div><div class="set-ctrl"><input id="set-name" type="text" value="'+esc(state.profile.name)+'"></div></div>'
-  +'<div class="set-row"><div class="set-label">头像</div><div class="set-ctrl">'
-  +'<button type="button" class="btn small" id="avatar-up">上传</button><button type="button" class="btn small" id="avatar-clr">清除</button></div></div>'
+  +'<div class="set-row"><div class="set-label">对方头像</div><div class="set-ctrl"><button type="button" class="btn small" id="av-them-up">上传</button><button type="button" class="btn small" id="av-them-clr">清除</button></div></div>'
+  +'<div class="set-row"><div class="set-label">我的头像</div><div class="set-ctrl"><button type="button" class="btn small" id="av-me-up">上传</button><button type="button" class="btn small" id="av-me-clr">清除</button></div></div>'
+  +'<div class="set-row"><div class="set-label">我的头像配色</div><div class="set-ctrl"><input type="color" data-color="avatarMe1" value="'+a.avatarMe1+'"><input type="color" data-color="avatarMe2" value="'+a.avatarMe2+'"></div></div>'
+  +'<div class="set-row"><div class="set-label">对方头像配色</div><div class="set-ctrl"><input type="color" data-color="avatarThem1" value="'+a.avatarThem1+'"><input type="color" data-color="avatarThem2" value="'+a.avatarThem2+'"></div></div>'
   +'</div></section>'
   +'<section><h3>主题</h3><div class="card">'
-  +'<div class="set-row"><div class="set-label">主题</div><div class="set-ctrl"><div class="seg" id="set-theme">'
-  +[['auto','自动'],['light','浅色'],['dark','深色']].map(function(p){
-    return '<button type="button" data-v="'+p[0]+'" class="'+(a.theme===p[0]?'on':'')+'">'+p[1]+'</button>';
-  }).join('')+'</div></div></div>'
+  +'<div class="set-row"><div class="set-label">模式</div><div class="set-ctrl"><div class="seg" id="set-theme">'
+  +[['auto','自动'],['light','浅色'],['dark','深色']].map(function(p){return '<button type="button" data-v="'+p[0]+'" class="'+(a.theme===p[0]?'on':'')+'">'+p[1]+'</button>'}).join('')
+  +'</div></div></div>'
   +'<div class="set-row"><div class="set-label">强调色</div><div class="set-ctrl"><input type="color" data-color="accent" value="'+a.accent+'"></div></div>'
   +'<div class="set-row"><div class="set-label">面板淡色</div><div class="set-ctrl"><input type="color" data-color="panelLight" value="'+a.panelLight+'"></div></div>'
   +'<div class="set-row"><div class="set-label">面板深色</div><div class="set-ctrl"><input type="color" data-color="panelDark" value="'+a.panelDark+'"></div></div>'
   +'<div class="set-row"><div class="set-label">面板透明度</div><div class="set-ctrl"><input id="set-panelop" type="range" min="0" max="100" value="'+a.panelOpacity+'"><b id="v-panelop">'+a.panelOpacity+'%</b></div></div>'
+  +'</div></section>'
+  +'<section><h3>每屏样式</h3><div class="card">'
+  +Object.keys(screenNames).map(function(k){
+    return '<div class="set-row"><div class="set-label">'+screenNames[k]+'</div><div class="set-ctrl">'
+      +'<button type="button" class="btn small" data-sstyle="'+k+'">背景与配色</button></div></div>';
+  }).join('')
   +'</div></section>'
   +'<section><h3>字体</h3><div class="card">'
   +'<div class="set-row"><div class="set-label">字体</div><div class="set-ctrl"><input id="set-font" type="text" value="'+esc(a.fontFamily)+'"></div></div>'
@@ -2065,16 +2207,6 @@ function renderSettings(){
   +'<div class="set-row"><div class="set-label">圆角</div><div class="set-ctrl"><input id="set-radius" type="range" min="4" max="26" value="'+a.bubbleRadius+'"><b id="v-radius">'+a.bubbleRadius+'</b></div></div>'
   +'<div class="set-row col"><div class="set-label">气泡CSS</div><textarea id="set-bubblecss" rows="3" placeholder=".bubble{...}">'+esc(a.bubbleCSS)+'</textarea></div>'
   +'</div></section>'
-  +'<section><h3>主屏配色</h3><div class="card">'
-  +'<div class="set-row"><div class="set-label">背景色</div><div class="set-ctrl"><input type="color" data-color="homeBgColor" value="'+a.homeBgColor+'"></div></div>'
-  +'<div class="set-row"><div class="set-label">文字色</div><div class="set-ctrl"><input type="color" data-color="homeTextColor" value="'+a.homeTextColor+'"></div></div>'
-  +'<div class="set-row"><div class="set-label">图标色</div><div class="set-ctrl"><input type="color" data-color="appColor" value="'+a.appColor+'"></div></div>'
-  +'<div class="set-row"><div class="set-label">时钟颜色</div><div class="set-ctrl"><input type="color" data-color="homeClockColor" value="'+(a.homeClockColor||a.homeTextColor)+'"><button type="button" class="btn small" id="clock-reset">跟随</button></div></div>'
-  +'</div></section>'
-  +'<section><h3>头像配色</h3><div class="card">'
-  +'<div class="set-row"><div class="set-label">我的头像</div><div class="set-ctrl"><input type="color" data-color="avatarMe1" value="'+a.avatarMe1+'"><input type="color" data-color="avatarMe2" value="'+a.avatarMe2+'"></div></div>'
-  +'<div class="set-row"><div class="set-label">对方头像</div><div class="set-ctrl"><input type="color" data-color="avatarThem1" value="'+a.avatarThem1+'"><input type="color" data-color="avatarThem2" value="'+a.avatarThem2+'"></div></div>'
-  +'</div></section>'
   +'<section><h3>开场动画</h3><div class="card">'
   +'<div class="set-row"><div class="set-label">标题</div><div class="set-ctrl"><input id="set-spt" type="text" value="'+esc(a.splashTitle)+'"></div></div>'
   +'<div class="set-row"><div class="set-label">副标题</div><div class="set-ctrl"><input id="set-sps" type="text" value="'+esc(a.splashSub)+'"></div></div>'
@@ -2082,26 +2214,15 @@ function renderSettings(){
   +'<div class="set-row"><div class="set-label">标题色</div><div class="set-ctrl"><input type="color" data-color="splashTitleColor" value="'+a.splashTitleColor+'"></div></div>'
   +'<div class="set-row"><div class="set-label">点缀色</div><div class="set-ctrl"><input type="color" data-color="splashAccentColor" value="'+a.splashAccentColor+'"></div></div>'
   +'</div></section>'
-  +'<section><h3>聊天背景</h3><div class="card">'
-  +'<div class="set-row"><div class="set-label">聊天背景</div><div class="set-ctrl"><button type="button" class="btn small" id="chatbg-up">上传</button><button type="button" class="btn small" id="chatbg-clr">清除</button></div></div>'
+  +'<section><h3>信纸</h3><div class="card">'
+  +'<div class="set-row"><div class="set-label">字号</div><div class="set-ctrl"><input id="set-lfs" type="range" min="13" max="20" value="'+a.letterFontSize+'"><b id="v-lfs">'+a.letterFontSize+'</b></div></div>'
+  +'<div class="set-row"><div class="set-label">信块透明度</div><div class="set-ctrl"><input id="set-lop" type="range" min="0" max="100" value="'+Math.round((a.letterOpacity==null?1:a.letterOpacity)*100)+'"><b id="v-lop">'+Math.round((a.letterOpacity==null?1:a.letterOpacity)*100)+'%</b></div></div>'
+  +'<div class="set-row"><div class="set-label">背景图</div><div class="set-ctrl"><button type="button" class="btn small" id="letter-bg-up">上传</button><button type="button" class="btn small" id="letter-bg-clr">清除</button></div></div>'
   +'</div></section>'
-  +'<section><h3>通话 / 信纸 / 陪伴背景</h3><div class="card">'
-  +'<div class="set-row"><div class="set-label">视频通话画面</div><div class="set-ctrl"><button type="button" class="btn small" data-bg="videoCallBg">上传</button></div></div>'
-  +'<div class="set-row"><div class="set-label">信纸背景</div><div class="set-ctrl"><button type="button" class="btn small" data-bg="letterBg">上传</button></div></div>'
-  +Object.keys(SCENES).map(function(k){
-    return '<div class="set-row"><div class="set-label">'+SCENES[k].name+'</div><div class="set-ctrl"><button type="button" class="btn small" data-scenebg="'+k+'">上传</button></div></div>';
-  }).join('')
-  +'</div></section>'
-  +'<section><h3>信纸样式</h3><div class="card">'
-  +'<div class="set-row"><div class="set-label">字号</div><div class="set-ctrl"><input id="set-lfs" type="range" min="14" max="22" value="'+a.letterFontSize+'"><b id="v-lfs">'+a.letterFontSize+'</b></div></div>'
-  +'<div class="set-row"><div class="set-label">行高</div><div class="set-ctrl"><input id="set-lh" type="range" min="1.5" max="2.6" step="0.1" value="'+a.letterLineHeight+'"><b id="v-lh">'+a.letterLineHeight+'</b></div></div>'
-  +'<div class="set-row"><div class="set-label">对齐</div><div class="set-ctrl"><div class="seg" id="set-lal">'
-  +[['left','左'],['center','中'],['right','右']].map(function(p){return '<button type="button" data-al="'+p[0]+'" class="'+(a.letterAlign===p[0]?'on':'')+'">'+p[1]+'</button>'}).join('')
+  +'<section><h3>陪伴</h3><div class="card">'
+  +'<div class="set-row"><div class="set-label">显示模式</div><div class="set-ctrl"><div class="seg" id="set-compmode">'
+  +[['immersive','沉浸'],['minimal','极简'],['card','卡片']].map(function(p){return '<button type="button" data-v="'+p[0]+'" class="'+(a.compMode===p[0]?'on':'')+'">'+p[1]+'</button>'}).join('')
   +'</div></div></div>'
-  +'<div class="set-row"><div class="set-label">纸张颜色</div><div class="set-ctrl"><input type="color" id="set-lpc" value="'+(a.letterPaperColor||'#faf6ec')+'"></div></div>'
-  +'<div class="set-row"><div class="set-label">文字颜色</div><div class="set-ctrl"><input type="color" id="set-ltc" value="'+(a.letterTextColor||'#2b261f')+'"></div></div>'
-  +'</div></section>'
-  +'<section><h3>陪伴视觉</h3><div class="card">'
   +'<div class="set-row"><div class="set-label">背景遮罩</div><div class="set-ctrl"><input id="set-cov" type="range" min="10" max="75" value="'+a.compOverlay+'"><b id="v-cov">'+a.compOverlay+'%</b></div></div>'
   +'<div class="set-row"><div class="set-label">计时字号</div><div class="set-ctrl"><input id="set-cts" type="range" min="2" max="4.4" step="0.1" value="'+a.compTimerSize+'"><b id="v-cts">'+a.compTimerSize+'</b></div></div>'
   +'</div></section>'
@@ -2129,6 +2250,10 @@ function renderSettings(){
   +'</div>';
   bindSettings();
 }
+function swRow(label,path,val){
+  return '<div class="set-row"><div class="set-label">'+label+'</div><div class="set-ctrl">'
+    +'<button type="button" class="switch '+(val?'on':'')+'" data-sw="'+path+'"><span class="knob"></span></button></div></div>';
+}
 function bindSettings(){
   var el=$id('screen-settings');
   var B=function(id){return $id(id)};
@@ -2139,25 +2264,32 @@ function bindSettings(){
   on('set-font','change',function(e){state.appearance.fontFamily=e.target.value;applyFont();save()});
   on('set-fonturl','change',function(e){state.appearance.fontUrl=e.target.value.trim();applyFont();save()});
   on('set-fontsize','input',function(e){state.appearance.fontSize=+e.target.value;B('v-fontsize').textContent=e.target.value;applyFont();save()});
-  on('set-panelop','input',function(e){state.appearance.panelOpacity=+e.target.value;B('v-panelop').textContent=e.target.value+'%';applyPanel();save()});
-  on('set-radius','input',function(e){state.appearance.bubbleRadius=+e.target.value;B('v-radius').textContent=e.target.value;applyBubbles();save()});
-  on('set-bubblecss','change',function(e){state.appearance.bubbleCSS=e.target.value;applyBubbles();save()});
+  on('set-panelop','input',function(e){state.appearance.panelOpacity=+e.target.value;B('v-panelop').textContent=e.target.value+'%';applyGlobalTheme();save()});
+  on('set-radius','input',function(e){state.appearance.bubbleRadius=+e.target.value;B('v-radius').textContent=e.target.value;applyGlobalTheme();save()});
+  on('set-bubblecss','change',function(e){state.appearance.bubbleCSS=e.target.value;applyGlobalTheme();save()});
   on('set-readtext','change',function(e){state.appearance.readText=e.target.value;save();if(isOpen('chat'))renderMessages()});
   on('set-typing','change',function(e){state.features.typingText=e.target.value;save()});
   on('set-spt','change',function(e){state.appearance.splashTitle=e.target.value;save()});
   on('set-sps','change',function(e){state.appearance.splashSub=e.target.value;save()});
   on('set-seps','change',function(e){state.features.separators=e.target.value;save()});
-  on('set-lfs','input',function(e){state.appearance.letterFontSize=+e.target.value;B('v-lfs').textContent=e.target.value;applyHomeVars();save()});
-  on('set-lh','input',function(e){state.appearance.letterLineHeight=+e.target.value;B('v-lh').textContent=e.target.value;applyHomeVars();save()});
-  on('set-lpc','input',function(e){state.appearance.letterPaperColor=e.target.value;applyHomeVars();save()});
-  on('set-ltc','input',function(e){state.appearance.letterTextColor=e.target.value;applyHomeVars();save()});
-  on('set-cov','input',function(e){state.appearance.compOverlay=+e.target.value;B('v-cov').textContent=e.target.value+'%';applyHomeVars();save()});
-  on('set-cts','input',function(e){state.appearance.compTimerSize=+e.target.value;B('v-cts').textContent=e.target.value;applyHomeVars();save()});
-  qsa('#set-lal button',el).forEach(function(b){
+  on('set-lfs','input',function(e){state.appearance.letterFontSize=+e.target.value;B('v-lfs').textContent=e.target.value;save()});
+  on('set-lop','input',function(e){
+    state.appearance.letterOpacity=(+e.target.value)/100;
+    B('v-lop').textContent=e.target.value+'%';
+    document.documentElement.style.setProperty('--lt-op',state.appearance.letterOpacity);
+    save();if(currentLetterId)renderLetterThread();
+  });
+  on('letter-bg-up','click',function(){
+    pickImage(1000,.78).then(function(src){if(src){state.screens.letterview=state.screens.letterview||defaultScreen();state.screens.letterview.bg=src;save();toast('已设置')}});
+  });
+  on('letter-bg-clr','click',function(){if(state.screens.letterview)state.screens.letterview.bg='';save();toast('已清除')});
+  on('set-cov','input',function(e){state.appearance.compOverlay=+e.target.value;B('v-cov').textContent=e.target.value+'%';save()});
+  on('set-cts','input',function(e){state.appearance.compTimerSize=+e.target.value;B('v-cts').textContent=e.target.value;save()});
+  qsa('#set-compmode button',el).forEach(function(b){
     b.addEventListener('click',function(){
-      state.appearance.letterAlign=b.dataset.al;
-      qsa('#set-lal button',el).forEach(function(x){x.classList.toggle('on',x===b)});
-      applyHomeVars();save();
+      state.appearance.compMode=b.dataset.v;
+      qsa('#set-compmode button',el).forEach(function(x){x.classList.toggle('on',x===b)});
+      save();
     });
   });
   var num=function(id,key){on(id,'change',function(e){state.features[key]=Math.max(0,+e.target.value||0);save()})};
@@ -2168,22 +2300,15 @@ function bindSettings(){
     b.addEventListener('click',function(){
       state.appearance.theme=b.dataset.v;
       qsa('#set-theme button',el).forEach(function(x){x.classList.toggle('on',x===b)});
-      applyTheme();save();
+      applyAll();save();
     });
   });
   qsa('[data-color]',el).forEach(function(inp){
     inp.addEventListener('input',function(){
-      var key=inp.dataset.color;
-      state.appearance[key]=inp.value;
-      if(key.indexOf('bubble')===0)applyBubbles();
-      else if(key==='accent')applyTheme();
-      else if(key==='panelLight'||key==='panelDark')applyPanel();
-      else if(key==='splashBg'||key==='splashTitleColor'||key==='splashAccentColor')applySplash();
-      else{applyHomeVars();buildHome()}
-      save();
+      state.appearance[inp.dataset.color]=inp.value;
+      applyGlobalTheme();save();
     });
   });
-  on('clock-reset','click',function(){state.appearance.homeClockColor='';applyHomeVars();buildHome();save();renderSettings()});
   qsa('[data-sw]',el).forEach(function(sw){
     sw.addEventListener('click',function(){
       var p=sw.dataset.sw,v=!getPath(p);
@@ -2196,60 +2321,64 @@ function bindSettings(){
       }
       if(p==='features.keepAwake'){v?requestWakeLock():releaseWakeLock()}
       if(p.indexOf('appearance.show')===0&&isOpen('chat'))renderChat();
-      if(p.indexOf('appearance.home')===0){applyHomeVars();buildHome()}
       save();
     });
   });
-  on('avatar-up','click',function(){
+  qsa('[data-sstyle]',el).forEach(function(b){
+    b.addEventListener('click',function(){openScreenStyle(b.dataset.sstyle)});
+  });
+  on('av-them-up','click',function(){
     pickImage(240,.85).then(function(src){if(src){state.profile.avatar=src;save();toast('已更新');renderSettings();if(isOpen('chat'))renderChat()}});
   });
-  on('avatar-clr','click',function(){state.profile.avatar='';save();toast('已清除');renderSettings();if(isOpen('chat'))renderChat()});
-  on('chatbg-up','click',function(){pickImage(1000,.78).then(function(src){if(src){state.appearance.background=src;save();toast('已更新');if(isOpen('chat'))renderChat()}})});
-  on('chatbg-clr','click',function(){state.appearance.background='';save();toast('已清除');if(isOpen('chat'))renderChat()});
-  qsa('[data-bg]',el).forEach(function(b){
-    b.addEventListener('click',function(){
-      pickImage(1000,.78).then(function(src){if(src){state.appearance[b.dataset.bg]=src;save();toast('已更新')}});
-    });
+  on('av-them-clr','click',function(){state.profile.avatar='';save();toast('已清除');renderSettings();if(isOpen('chat'))renderChat()});
+  on('av-me-up','click',function(){
+    pickImage(240,.85).then(function(src){if(src){state.profile.myAvatar=src;save();toast('已更新');renderSettings();if(isOpen('chat'))renderChat()}});
   });
-  qsa('[data-scenebg]',el).forEach(function(b){
-    b.addEventListener('click',function(){
-      pickImage(1000,.78).then(function(src){if(src){state.appearance.sceneBg[b.dataset.scenebg]=src;save();toast('已更新')}});
-    });
-  });
+  on('av-me-clr','click',function(){state.profile.myAvatar='';save();toast('已清除');renderSettings();if(isOpen('chat'))renderChat()});
 }
 function renderSound(){
   var f=state.features;
-  var list=[{id:'default',name:'默认',src:null}].concat(state.sounds);
+  var list=[{id:'default',name:'默认（内置合成）',src:null}].concat(state.sounds);
   var el=$id('screen-sound');
   el.innerHTML='<header class="topbar"><button type="button" class="icon-btn" data-back>'+ICONS.back+'</button>'
-    +'<div class="topbar-title">音效</div><span class="topbar-spacer"></span></header>'
-    +'<div class="scroll"><section><div class="card">'
-    +swRow('发送音效','features.sound',f.sound)
+    +'<div class="topbar-title">音效</div>'
+    +'<button type="button" class="icon-btn" id="snd-style">'+ICONS.palette+'</button></header>'
+    +'<div class="scroll">'
+    +'<section><h3>开关</h3><div class="card">'
+    +swRow('发送音效','features.soundSend',f.soundSend)
+    +swRow('接收音效','features.soundRecv',f.soundRecv)
     +swRow('随机播放','features.soundRandom',f.soundRandom)
-    +'</div></section><section><h3>声音列表</h3><div class="card">'
-    +list.map(function(s){
-      return '<div class="sound-row '+(f.soundSelected===s.id?'selected':'')+'">'
+    +'</div></section>'
+    +'<section><h3>发送音</h3><div class="card">'+selectorHTML('sendSoundId')+'</div></section>'
+    +'<section><h3>接收音</h3><div class="card">'+selectorHTML('recvSoundId')+'</div></section>'
+    +'<section><h3>自定义声音</h3><div class="card">'
+    +(state.sounds.length?state.sounds.map(function(s){
+      return '<div class="sound-row">'
         +'<button type="button" class="icon-btn" data-play="'+s.id+'">'+ICONS.play+'</button>'
         +'<div class="sound-name">'+esc(s.name)+'</div>'
-        +(s.src?'':'<span class="sound-tag">内置</span>')
-        +'<button type="button" class="icon-btn" data-pick="'+s.id+'">'+(f.soundSelected===s.id?ICONS.check:'')+'</button>'
-        +(s.src?'<button type="button" class="icon-btn row-del" data-del="'+s.id+'">'+ICONS.trash+'</button>':'')
-        +'</div>';
-    }).join('')
-    +'</div><button type="button" class="btn full" id="sound-add">添加音效</button></section></div>';
+        +'<button type="button" class="icon-btn row-del" data-del="'+s.id+'">'+ICONS.trash+'</button></div>';
+    }).join(''):'<div class="empty" style="padding:18px 0">还没有自定义音效</div>')
+    +'</div><button type="button" class="btn full" id="sound-add" style="margin-top:10px">添加音效</button></section>'
+    +'</div>';
+  $id('snd-style').addEventListener('click',function(){openScreenStyle('sound')});
   qsa('[data-play]',el).forEach(function(b){b.addEventListener('click',function(){playSoundById(b.dataset.play)})});
-  qsa('[data-pick]',el).forEach(function(b){
-    b.addEventListener('click',function(){state.features.soundSelected=b.dataset.pick;state.features.soundRandom=false;save();renderSound()});
-  });
   qsa('[data-del]',el).forEach(function(b){
     b.addEventListener('click',function(){
       state.sounds=state.sounds.filter(function(s){return s.id!==b.dataset.del});
-      if(state.features.soundSelected===b.dataset.del)state.features.soundSelected='default';
+      if(state.features.sendSoundId===b.dataset.del)state.features.sendSoundId='default';
+      if(state.features.recvSoundId===b.dataset.del)state.features.recvSoundId='default';
       save();renderSound();
     });
   });
   qsa('[data-sw]',el).forEach(function(sw){
     sw.addEventListener('click',function(){var p=sw.dataset.sw,v=!getPath(p);setPath(p,v);sw.classList.toggle('on',v);save()});
+  });
+  qsa('[data-pick-snd]',el).forEach(function(b){
+    b.addEventListener('click',function(){
+      var key=b.dataset.pickSnd,id=b.dataset.sid;
+      state.features[key]=id;
+      save();renderSound();
+    });
   });
   $id('sound-add').addEventListener('click',function(){
     var pending=null;
@@ -2275,18 +2404,32 @@ function renderSound(){
     });
   });
 }
+function selectorHTML(key){
+  var f=state.features;
+  var cur=f[key]||'default';
+  var opts=[{id:'default',name:'默认（内置合成）'}].concat(state.sounds);
+  return opts.map(function(s){
+    var on=s.id===cur;
+    return '<div class="sound-row '+(on?'selected':'')+'">'
+      +'<div class="sound-name">'+esc(s.name)+'</div>'
+      +(s.src?'':'<span class="sound-tag">内置</span>')
+      +'<button type="button" class="icon-btn '+(on?'on':'')+'" data-pick-snd="'+key+'" data-sid="'+s.id+'">'+(on?ICONS.check:'')+'</button></div>';
+  }).join('');
+}
 function renderData(){
   var total=0;
   try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);total+=(localStorage.getItem(k)||'').length}}catch(e){}
   var el=$id('screen-data');
   el.innerHTML='<header class="topbar"><button type="button" class="icon-btn" data-back>'+ICONS.back+'</button>'
-    +'<div class="topbar-title">数据</div><span class="topbar-spacer"></span></header>'
+    +'<div class="topbar-title">数据</div>'
+    +'<button type="button" class="icon-btn" id="data-style">'+ICONS.palette+'</button></header>'
     +'<div class="scroll"><section><h3>备份</h3><div class="card" style="padding:12px;display:flex;flex-direction:column;gap:10px">'
     +'<button type="button" class="btn full" id="d-exp">导出全部备份</button>'
     +'<button type="button" class="btn full" id="d-imp">导入全部备份</button>'
     +'</div></section><section><h3>危险</h3><div class="card" style="padding:12px">'
     +'<button type="button" class="btn full danger" id="d-reset">重置所有数据</button>'
-    +'</div></section><div class="storage">本地占用约 '+(total/1024).toFixed(1)+' KB</div></div>';
+    +'</div></section><div class="storage" style="text-align:center;color:var(--text2);font-size:.8rem">本地占用约 '+(total/1024).toFixed(1)+' KB</div></div>';
+  $id('data-style').addEventListener('click',function(){openScreenStyle('data')});
   $id('d-exp').addEventListener('click',function(){download('伴-备份.json',JSON.stringify(state,null,2),'application/json;charset=utf-8')});
   $id('d-imp').addEventListener('click',function(){
     var inp=document.createElement('input');inp.type='file';inp.accept='application/json,.json';
@@ -2296,8 +2439,7 @@ function renderData(){
       fr.onload=function(){
         try{
           state=deepMerge(clone(DEFAULT_STATE),JSON.parse(fr.result));
-          normalizeHome();saveNow();applyAll();buildHome();
-          goHome();toast('导入成功');
+          normalize();saveNow();applyAll();buildHome();goHome();toast('导入成功');
         }catch(err){toast('导入失败：格式错误')}
       };
       fr.readAsText(f);
@@ -2352,9 +2494,18 @@ function hideSplash(){
   s.classList.add('hide');
   setTimeout(function(){if(s&&s.parentNode)s.remove()},700);
 }
+var lastSec=-1;
 function tick(){
-  updateClock();
-  if(state.call.active){var t=$id('call-timer');if(t)t.textContent=fmtDur(Date.now()-state.call.startTime)}
+  var now=Date.now();
+  var sec=Math.floor(now/1000);
+  if(sec!==lastSec){
+    lastSec=sec;
+    if($id('home').classList.contains('active'))tickClock();
+  }
+  if(state.call.active){
+    var t=$id('call-timer');
+    if(t)t.textContent=fmtDur(Date.now()-state.call.startTime);
+  }
   if(state.companion.active)updateCompTimer(true);
 }
 function init(){
@@ -2365,10 +2516,10 @@ function init(){
   setInterval(tick,1000);
   setTimeout(hideSplash,2700);
   var sp=$id('splash');
-  if(sp){sp.addEventListener('click',hideSplash)}
+  if(sp)sp.addEventListener('click',hideSplash);
   setInterval(function(){try{saveNow()}catch(e){}},30000);
   document.addEventListener('visibilitychange',function(){
-    if(!document.hidden){applyTheme();tick()}
+    if(!document.hidden){applyAll();tick()}
     else{try{saveNow()}catch(e){}}
   });
   var c=state.call;
@@ -2382,39 +2533,7 @@ function init(){
   randomLoop();
 }
 window.addEventListener('error',function(e){try{console.warn(e.message)}catch(x){}});
-init();(function(){
-if(state.profile.myAvatar==null)state.profile.myAvatar='';
-avatarHTML=function(mine){
-var a=state.appearance,p=state.profile;
-var src=mine?p.myAvatar:p.avatar;
-if(src)return '<img class="avatar-img" src="'+src+'" alt="">';
-var ch=mine?'我':((p.name||'TA').trim().charAt(0)||'TA');
-var id='avg'+(++avUid);
-var c1=mine?a.avatarMe1:a.avatarThem1,c2=mine?a.avatarMe2:a.avatarThem2;
-return '<svg class="avatar-svg" viewBox="0 0 48 48"><defs><linearGradient id="'+id+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+c1+'"/><stop offset="1" stop-color="'+c2+'"/></linearGradient></defs><rect width="48" height="48" rx="13" fill="url(#'+id+')"/><text x="24" y="30" text-anchor="middle" font-size="21" fill="#fff">'+esc(ch)+'</text></svg>';
-};
-var _rs=renderSettings;
-renderSettings=function(){
-_rs();
-var ni=$id('set-name');
-var card=ni?ni.closest('.card'):null;
-if(!card||$id('myavatar-up'))return;
-var row=document.createElement('div');
-row.className='set-row';
-row.innerHTML='<div class="set-label">我的头像</div><div class="set-ctrl"><button type="button" class="btn small" id="myavatar-up">上传</button><button type="button" class="btn small" id="myavatar-clr">清除</button></div>';
-card.appendChild(row);
-$id('myavatar-up').addEventListener('click',function(){
-pickImage(240,.85).then(function(src){
-if(!src)return;
-state.profile.myAvatar=src;save();toast('已更新');renderSettings();if(isOpen('chat'))renderChat();
-});
-});
-$id('myavatar-clr').addEventListener('click',function(){
-state.profile.myAvatar='';save();toast('已清除');renderSettings();if(isOpen('chat'))renderChat();
-});
-};
-save();
-})();
+init();
 </script>
 </body>
 </html>
