@@ -1630,6 +1630,20 @@ function init(){
 }
 window.addEventListener('error',e=>{try{console.warn(e.message)}catch(x){}});
 init();
+<script>
+/* ===== 修复补丁 ===== */
+/* 1) 所有返回键 */
+document.addEventListener('click',function(e){
+  if(e.target.closest('[data-back]')){ closeModal(); goHome(); }
+});
+/* 2) 设置页开关重复绑定 */
+var _origRenderSettings = renderSettings;
+renderSettings = function(){
+  var el = $id('screen-settings');
+  if(el && el.parentNode){ el.parentNode.replaceChild(el.cloneNode(false), el); }
+  _origRenderSettings();
+};
+</script>
 </script>
 </body>
 </html>
