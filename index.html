@@ -3712,3 +3712,725 @@ try{if(state.call.active){if(state.call.float)window.renderFloat();else{var o=D(
 try{kaStart();}catch(e){}
 })();
 </script>
+<script>
+(function(){
+"use strict";
+if(window._fillPack)return;window._fillPack=true;
+function D(id){return document.getElementById(id);}
+function QA(s,r){return [].slice.call((r||document).querySelectorAll(s));}
+
+/* ===== 补充样式 ===== */
+var css=[
+'.rpk{display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,#e8564a,#cf3b32);border-radius:10px;padding:11px 14px;color:#fff;min-width:186px;max-width:230px}',
+'.rpk.op{background:linear-gradient(135deg,#f7e3c1,#efd0a2);color:#7a4a20}',
+'.rpk .rpi{width:38px;height:38px;border-radius:8px;background:#f7d774;color:#a8322a;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:1rem;flex:0 0 auto}',
+'.rpk.op .rpi{background:#d8a84a;color:#fff}',
+'.rpk .rpn{font-size:.9rem;font-weight:600}',
+'.rpk .rps{font-size:.72rem;opacity:.85;margin-top:2px}',
+'.rpk .rpa{font-size:1.05rem;font-weight:700;margin-top:2px}',
+'.rpdlg{text-align:center}',
+'.rpdlg .rpt{font-size:.82rem;color:var(--tx2)}',
+'.rpdlg .rpamt{display:flex;align-items:center;justify-content:center;gap:2px;margin:8px 0 4px}',
+'.rpdlg .rpamt span{font-size:1.6rem}',
+'.rpdlg .rpamt input{border:none;background:transparent;font-size:2.2rem;width:120px;text-align:center;color:var(--tx);font-weight:700}',
+'.scc{position:relative;overflow:hidden}',
+'.scc .scb{position:absolute;left:0;top:0;right:0;bottom:0;background-size:cover;background-position:center;z-index:0}',
+'.scc .scn{position:relative;z-index:1}',
+'.scset svg{width:16px;height:16px}',
+'.cav,.cvs,.chav,.mav,.cfav{overflow:hidden}',
+'.cav img,.cvs img,.chav img,.mav img,.cfav img{width:100%!important;height:100%!important;object-fit:cover!important;display:block!important}',
+'.chav,.cav{display:flex;align-items:center;justify-content:center}'
+].join('');
+var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
+
+/* ===== 对方回复内容 ===== */
+window.themContent=function(){
+  var r=Math.random();
+  var sh=(state.emojis||[]).filter(function(e){return e.grp!=='mine';});
+  if(r<0.05&&sh.length)return {type:'emoji',sub:'img',image:sh[Math.floor(Math.random()*sh.length)].src};
+  if(r<0.10&&state.emojiBank&&state.emojiBank.kao&&state.emojiBank.kao.length)return {type:'emoji',sub:'kao',text:state.emojiBank.kao[Math.floor(Math.random()*state.emojiBank.kao.length)]};
+  if(r<0.16&&state.emojiBank&&state.emojiBank.emoji&&state.emojiBank.emoji.length)return {type:'emoji',sub:'emoji',text:state.emojiBank.emoji[Math.floor(Math.random()*state.emojiBank.emoji.length)]};
+  if(r<0.20)return {type:'redpacket',amount:(Math.random()*888+8.88).toFixed(2),note:pick(['恭喜发财','大吉大利','给你买糖','天天开心']),opened:false};
+  var f=state.features||{};
+  var seps=(f.separators||' ').split('');
+  if(!seps.length)seps=[' '];
+  if(f.multiSentence&&Math.random()<0.5){
+    var n=rnd(2,4),parts=[],imgs=[],i,c;
+    for(i=0;i<n;i++){c=window.pickCard?window.pickCard():null;if(c){if(c.image)imgs.push(c.image);else parts.push(c.text);}}
+    if(imgs.length)return {type:'image',image:pick(imgs)};
+    if(parts.length){var out='';parts.forEach(function(x,j){out+=x+(j===parts.length-1?'':pick(seps));});return {type:'text',text:out};}
+  }
+  var c2=window.pickCard?window.pickCard():null;
+  if(!c2)return {type:'text',text:'在的'};
+  if(c2.image)return {type:'image',image:c2.image};
+  return {type:'text',text:c2.text};
+};
+
+/* ===== 消息渲染（已读/未读） ===== */
+window.buildMsg=function(m){
+  if(m.type==='system'||m.type==='call'){
+    var s=document.createElement('div');s.className='m sys';
+    s.innerHTML='<div class="st">'+esc(m.text)+'</div>';return s;
+  }
+  var div=document.createElement('div');
+  div.className='m '+(m.from==='me'?'me':'them');
+  if(state.appearance.showAvatar){
+    var av=document.createElement('div');av.className='mav';
+    av.innerHTML=m.from==='me'?avatarHTML(true):avatarHTML(false);
+    div.appendChild(av);
+  }
+  var bd=document.createElement('div');bd.className='mb';
+  if(m.from==='them'&&state.appearance.showName){
+    var nm=document.createElement('div');nm.className='mn';nm.textContent=state.profile.name;bd.appendChild(nm);
+  }
+  if(m.quote){var q=document.createElement('div');q.className='mq';q.textContent='我：'+m.quote.text;bd.appendChild(q);}
+  if(m.type==='image'){
+    var im=document.createElement('img');im.className='mimg';im.src=m.image;
+    im.addEventListener('click',function(e){e.stopPropagation();viewImage(m.image);});bd.appendChild(im);
+  }else if(m.type==='emoji'){
+    var em=document.createElement('div');em.className='emo';
+    if(m.sub==='img'||m.image)em.innerHTML='<img src="'+(m.image||m.text)+'">';
+    else if(m.sub==='kao')em.innerHTML='<span class="k">'+esc(m.text)+'</span>';
+    else em.textContent=m.text;
+    bd.appendChild(em);
+  }else if(m.type==='redpacket'){
+    bd.appendChild(window.buildRP(m));
+  }else if(m.type==='file'){
+    bd.appendChild(buildFile(m));
+  }else if(m.type==='music'){
+    bd.appendChild(buildMusic(m));
+  }else if(m.type==='survey'){
+    bd.appendChild(window.buildSurvey(m));
+  }else{
+    var b=document.createElement('div');b.className='bub';b.textContent=m.text;
+    b.addEventListener('click',function(){
+      if(revealed[m.id])delete revealed[m.id];else revealed[m.id]=1;
+      renderMsgs();
+    });
+    bd.appendChild(b);
+  }
+  var parts=[];
+  if(m.from==='me'&&state.appearance.showRead)parts.push(m.read?(state.appearance.readText||'已读'):'未读');
+  if(state.appearance.showTimestamp||revealed[m.id])parts.push(fmtTime(m.time));
+  if(parts.length){var meta=document.createElement('div');meta.className='mm';meta.textContent=parts.join(' · ');bd.appendChild(meta);}
+  div.appendChild(bd);
+  longPress(div,function(){showMsgMenu(m)});
+  return div;
+};
+
+/* ===== 红包卡片 ===== */
+window.buildRP=function(m){
+  var d=document.createElement('div');
+  var op=!!m.opened;
+  d.className='rpk'+(op?' op':'');
+  var note=m.note||'恭喜发财';
+  if(op){
+    d.innerHTML='<div class="rpi">￥</div><div><div class="rpn">'+esc(note)+'</div><div class="rpa">¥'+(m.amount||'0.00')+'</div><div class="rps">'+(m.from==='me'?'已被领取':'已存入零钱')+'</div></div>';
+  }else{
+    d.innerHTML='<div class="rpi">￥</div><div><div class="rpn">'+esc(note)+'</div><div class="rps">'+(m.from==='me'?'等你领取':'领取红包')+'</div></div>';
+  }
+  d.addEventListener('click',function(e){
+    e.stopPropagation();
+    if(op){toast('¥'+(m.amount||'0.00'));return;}
+    m.opened=true;save();renderMsgs();
+    toast(m.from==='me'?'对方领取了红包':'领取了 ¥'+(m.amount||'0.00'));
+  });
+  return d;
+};
+
+/* ===== 问卷 ===== */
+window.buildSurvey=function(m){
+  var card=document.createElement('div');card.className='sv';
+  var q=document.createElement('div');q.className='svq';
+  q.innerHTML=esc(m.q.q)+' <span style="font-size:.72rem;color:var(--tx2);font-weight:400">'+(m.multi?'多选':'单选')+'</span>';
+  card.appendChild(q);
+  var mine=m.from==='me';
+  m.q.o.forEach(function(o,i){
+    var b=document.createElement('button');b.type='button';b.className='svo';
+    b.innerHTML='<span class="svb'+(o.c?' on':'')+'"></span><span>'+esc(o.t)+'</span>';
+    if(!mine&&!m.answered)b.addEventListener('click',function(e){e.stopPropagation();window.answerSurvey(m,i);});
+    card.appendChild(b);
+  });
+  if(!mine&&!m.answered&&m.multi){
+    var sub=document.createElement('button');sub.type='button';sub.className='btn s';sub.style.marginTop='8px';sub.textContent='提交';
+    sub.addEventListener('click',function(e){e.stopPropagation();submitSurvey(m);});
+    card.appendChild(sub);
+  }
+  return card;
+};
+function submitSurvey(m){
+  var any=m.q.o.some(function(o){return o.c;});
+  if(!any){toast('请至少选择一项');return;}
+  m.answered=true;save();
+  try{if(isOpen('chat'))renderMsgs();}catch(e){}
+  playSend();
+  setTimeout(function(){try{addSys('你回答了问卷');}catch(e){}},600);
+}
+window.answerSurvey=function(m,i){
+  if(m.answered)return;
+  if(m.multi){
+    m.q.o[i].c=!m.q.o[i].c;save();
+    try{if(isOpen('chat'))renderMsgs();}catch(e){}
+  }else{
+    m.q.o.forEach(function(o){o.c=false;});
+    m.q.o[i].c=true;m.answered=true;save();
+    try{if(isOpen('chat'))renderMsgs();}catch(e){}
+    playSend();
+    setTimeout(function(){try{addSys('你回答了问卷');}catch(e){}},600);
+  }
+};
+window.sendSurvey=function(s,multi){
+  var m={id:uid(),from:'me',type:'survey',answered:false,time:Date.now(),read:false,multi:!!multi,
+    q:{q:s.q,o:s.o.map(function(t){return {t:t,c:false};})}};
+  state.messages.push(m);
+  try{trimMsgs();}catch(e){}
+  save();renderMsgs();playSend();
+};
+window.openSurveyPicker=function(){
+  var list=state.surveyBank||[];
+  var h='<div class="ov" data-close></div><div class="dlg"><div class="dlt">问卷</div><div class="dlb">';
+  if(!list.length)h+='<div class="emp" style="padding:14px 0">还没有问卷</div>';
+  list.forEach(function(s){
+    h+='<div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--ln)">'
+     +'<button type="button" class="btn s" data-pick="'+s.id+'" style="flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis">'+esc(s.q)+'</button>'
+     +'<button type="button" class="btn s" data-delq="'+s.id+'" style="color:var(--red)">删除</button></div>';
+  });
+  h+='</div><div class="dlbt"><button type="button" class="dlb2" data-close>关闭</button><button type="button" class="dlb2 p" id="svnew">新建问卷</button></div></div>';
+  modalRoot.innerHTML=h;
+  QA('[data-close]',modalRoot).forEach(function(x){x.addEventListener('click',closeModal)});
+  QA('[data-delq]',modalRoot).forEach(function(b){
+    b.addEventListener('click',function(){
+      var id=b.getAttribute('data-delq');
+      state.surveyBank=state.surveyBank.filter(function(x){return x.id!==id;});
+      save();window.openSurveyPicker();
+    });
+  });
+  QA('[data-pick]',modalRoot).forEach(function(b){
+    b.addEventListener('click',function(){
+      var id=b.getAttribute('data-pick'),s=null;
+      state.surveyBank.forEach(function(x){if(x.id===id)s=x;});
+      if(s)pickType(s);
+    });
+  });
+  if(D('svnew'))D('svnew').addEventListener('click',openNewSurvey);
+};
+function pickType(s){
+  modalRoot.innerHTML='<div class="ov" data-close></div><div class="dlg"><div class="dlt">发送问卷</div><div class="dlb">'
+   +'<div class="sg" style="display:flex;width:100%" id="svtype"><button type="button" data-t="0" class="on" style="flex:1">单选</button><button type="button" data-t="1" style="flex:1">多选</button></div>'
+   +'<div style="margin-top:12px;font-weight:600;font-size:.95rem">'+esc(s.q)+'</div>'
+   +'<div style="margin-top:6px;color:var(--tx2);font-size:.85rem">'+s.o.map(function(o){return esc(o);}).join(' / ')+'</div>'
+   +'</div><div class="dlbt"><button type="button" class="dlb2" data-close>取消</button><button type="button" class="dlb2 p" id="svsend">确认发送</button></div></div>';
+  var multi=false;
+  QA('#svtype button',modalRoot).forEach(function(b){
+    b.addEventListener('click',function(){
+      multi=b.getAttribute('data-t')==='1';
+      QA('#svtype button',modalRoot).forEach(function(x){x.className=(x===b)?'on':'';});
+    });
+  });
+  QA('[data-close]',modalRoot).forEach(function(x){x.addEventListener('click',closeModal)});
+  D('svsend').addEventListener('click',function(){closeModal();window.sendSurvey(s,multi);});
+}
+function openNewSurvey(){
+  openDialog({title:'新建问卷',content:'<input id="svq" placeholder="问题"><input id="svo1" placeholder="选项一"><input id="svo2" placeholder="选项二"><input id="svo3" placeholder="选项三（可选）">',buttons:[
+    {label:'取消'},
+    {label:'保存',primary:true,action:function(close){
+      var q=modalRoot.querySelector('#svq').value.replace(/^\s+|\s+$/g,'');
+      if(!q)return;
+      var opts=[];
+      ['#svo1','#svo2','#svo3'].forEach(function(sel){
+        var v=modalRoot.querySelector(sel).value.replace(/^\s+|\s+$/g,'');
+        if(v)opts.push(v);
+      });
+      if(opts.length<2){toast('至少两个选项');return;}
+      state.surveyBank.push({id:uid(),q:q,o:opts});
+      save();close();toast('已保存');
+    }}
+  ]});
+}
+window.openNewSurvey=openNewSurvey;
+
+/* ===== 拍一拍 ===== */
+window.patAction=function(){
+  try{addSys('你拍了拍 '+state.profile.name);}catch(e){}
+  playSend();
+  if(Math.random()<0.6)setTimeout(function(){
+    try{addSys(state.profile.name+'拍了拍你');}catch(e){}
+    playRecv();
+  },rnd(1200,3000));
+};
+
+/* ===== 音效页（含保活开关，接新音频） ===== */
+window.renderSound=function(){
+  var f=state.features,el=D('s-sound');if(!el)return;
+  function row(label,path,val){
+    return '<div class="rw"><div class="rl">'+label+'</div><div class="rc"><button type="button" class="sw'+(val?' on':'')+'" data-sw="'+path+'"><i></i></button></div></div>';
+  }
+  function list(key){
+    var cur=f[key]||'default';
+    var opts=[{id:'default',name:'默认（内置合成）'}].concat(state.sounds||[]);
+    return opts.map(function(o){
+      var on=o.id===cur;
+      return '<div class="srow'+(on?' on':'')+'"><div class="snm">'+esc(o.name)+'</div>'
+       +(o.src?'':'<span class="stag">内置</span>')
+       +'<button type="button" class="ib'+(on?' on':'')+'" data-picksnd="'+key+'" data-sid="'+o.id+'">'+(on?ICONS.check:'')+'</button></div>';
+    }).join('');
+  }
+  el.innerHTML='<header class="top"><button type="button" class="ib" data-back>'+ICONS.back+'</button>'
+   +'<div class="tt">音效</div><button type="button" class="ib" id="sndstyle">'+ICONS.palette+'</button></header>'
+   +'<div class="scr">'
+   +'<section><h3>开关</h3><div class="card">'
+   +row('发送音效','features.soundSend',f.soundSend)
+   +row('接收音效','features.soundRecv',f.soundRecv)
+   +row('随机播放','features.soundRandom',f.soundRandom)
+   +row('后台保活（无声音频）','features.keepAlive',f.keepAlive)
+   +'</div></section>'
+   +'<section><h3>发送音</h3><div class="card">'+list('sendSoundId')+'</div></section>'
+   +'<section><h3>接收音</h3><div class="card">'+list('recvSoundId')+'</div></section>'
+   +'<section><h3>自定义音效</h3><div class="card">'
+   +((state.sounds||[]).length?(state.sounds.map(function(s){
+      return '<div class="srow"><button type="button" class="ib" data-play="'+s.id+'">'+ICONS.play+'</button><div class="snm">'+esc(s.name)+'</div><button type="button" class="ib" data-del="'+s.id+'" style="color:var(--red)">'+ICONS.trash+'</button></div>';
+    }).join('')):'<div class="emp" style="padding:18px 0">还没有自定义音效</div>')
+   +'</div><button type="button" class="btn f" id="sndadd" style="margin-top:10px">添加音效</button></section></div>';
+  var ss=D('sndstyle');if(ss)ss.addEventListener('click',function(){openScreenStyle('sound');});
+  QA('[data-play]',el).forEach(function(b){
+    b.addEventListener('click',function(){
+      var s=findSound(b.getAttribute('data-play'));
+      if(s&&s.src){try{new Audio(s.src).play();}catch(e){}}else try{synthSend();}catch(e){}
+    });
+  });
+  QA('[data-del]',el).forEach(function(b){
+    b.addEventListener('click',function(){
+      var id=b.getAttribute('data-del');
+      state.sounds=state.sounds.filter(function(s){return s.id!==id;});
+      if(f.sendSoundId===id)f.sendSoundId='default';
+      if(f.recvSoundId===id)f.recvSoundId='default';
+      save();window.renderSound();
+    });
+  });
+  QA('[data-sw]',el).forEach(function(sw){
+    sw.addEventListener('click',function(){
+      var p=sw.getAttribute('data-sw'),v=!getPath(p);
+      setPath(p,v);sw.className=v?'sw on':'sw';
+      if(p==='features.keepAlive'){try{v?(window.kaStart?window.kaStart():(window._startKeepAlive&&_startKeepAlive())):(window.kaStop?window.kaStop():(window._stopKeepAlive&&_stopKeepAlive()));}catch(e){}}
+      save();
+    });
+  });
+  QA('[data-picksnd]',el).forEach(function(b){
+    b.addEventListener('click',function(){
+      f[b.getAttribute('data-picksnd')]=b.getAttribute('data-sid');
+      save();window.renderSound();
+    });
+  });
+  D('sndadd').addEventListener('click',function(){
+    var pending=null;
+    modalRoot.innerHTML='<div class="ov" data-close></div><div class="dlg"><div class="dlt">添加音效</div><div class="dlb">'
+     +'<input id="sndname" placeholder="名称"><input id="sndurl" placeholder="音频URL">'
+     +'<button type="button" class="btn s" id="sndfile">选择音频文件</button>'
+     +'</div><div class="dlbt"><button type="button" class="dlb2" data-close>取消</button><button type="button" class="dlb2 p" id="sndok">添加</button></div></div>';
+    QA('[data-close]',modalRoot).forEach(function(x){x.addEventListener('click',closeModal)});
+    D('sndfile').addEventListener('click',function(){
+      var inp=document.createElement('input');inp.type='file';inp.accept='audio/*';
+      inp.onchange=function(){
+        var file=inp.files[0];if(!file)return;
+        readDataURL(file).then(function(src){pending=src;toast('已选择：'+file.name);});
+      };
+      inp.click();
+    });
+    D('sndok').addEventListener('click',function(){
+      var name=modalRoot.querySelector('#sndname').value.replace(/^\s+|\s+$/g,'')||'音效';
+      var url=modalRoot.querySelector('#sndurl').value.replace(/^\s+|\s+$/g,'');
+      if(pending){state.sounds.push({id:uid(),name:name,src:pending});save();closeModal();window.renderSound();return;}
+      if(!url){toast('请填写URL或选择文件');return;}
+      state.sounds.push({id:uid(),name:name,src:url});save();closeModal();window.renderSound();
+    });
+  });
+};
+
+/* ===== 聊天界面（含背景 + 朋友圈按钮） ===== */
+function chatBg(){
+  try{
+    var t=(state.screens&&state.screens.chat)||{};
+    var scr=D('s-chat'),body=D('chatbody'),msgs=D('chatmsgs');
+    if(scr){
+      if(t.bg){scr.style.backgroundImage='url("'+t.bg+'")';scr.style.backgroundSize='cover';scr.style.backgroundPosition='center';scr.style.backgroundRepeat='no-repeat';}
+      else scr.style.backgroundImage='none';
+      scr.style.backgroundColor=t.bgColor?t.bgColor:'';
+    }
+    var clr=!!(t.bg||t.bgColor);
+    if(body)body.style.background=clr?'transparent':'';
+    if(msgs)msgs.style.background=clr?'transparent':'';
+  }catch(e){}
+}
+window.renderChat=function(){
+  var el=D('s-chat');if(!el)return;
+  var showAv=state.appearance.showAvatar,showNm=state.appearance.showName;
+  el.innerHTML='<header class="top"><button type="button" class="ib" data-back>'+ICONS.back+'</button>'
+   +'<div class="tt">'
+   +(showAv?'<span class="chav">'+avatarHTML(false)+'</span>':'')
+   +(showNm?'<span class="chn" id="chatname">'+esc(state.profile.name)+'</span>':'')
+   +'</div>'
+   +'<button type="button" class="ib" id="btnMoments">'+(ICONS.image||ICONS.grid||'')+'</button>'
+   +'<button type="button" class="ib" id="chatstyle">'+ICONS.palette+'</button>'
+   +'<button type="button" class="ib" id="chatmenu">'+ICONS.menu+'</button>'
+   +'</header>'
+   +'<div class="cbody" id="chatbody"><div class="cmsgs" id="chatmsgs"></div></div>'
+   +'<footer class="cfoot"><div class="cbar">'
+   +'<button type="button" class="bb" id="bvoice">'+ICONS.mic+'</button>'
+   +'<div class="bf"><input class="cf" id="cfield" placeholder="说点什么…" autocomplete="off"></div>'
+   +'<button type="button" class="sd" id="bsend">发送</button>'
+   +'<button type="button" class="bb" id="bemoji">'+ICONS.smile+'</button>'
+   +'<button type="button" class="bb" id="bplus">'+ICONS.plus+'</button>'
+   +'</div><div class="pnl" id="pemoji"></div><div class="pnl" id="pext"></div></footer>';
+  D('btnMoments').addEventListener('click',function(){try{window.openMoments();}catch(e){}});
+  D('chatstyle').addEventListener('click',function(){openScreenStyle('chat');});
+  D('chatmenu').addEventListener('click',function(){
+    openSheet([
+      {label:'发送问卷',icon:ICONS.clip,action:function(){window.openSurveyPicker();}},
+      {label:'拍一拍',icon:ICONS.hand,action:function(){window.patAction();}},
+      {label:'清空聊天',icon:ICONS.trash,danger:true,action:function(){state.messages=[];save();renderMsgs();}}
+    ]);
+  });
+  var field=D('cfield'),btn=D('bsend');
+  field.addEventListener('input',function(){btn.className=field.value.replace(/\s/g,'')?'sd on':'sd';});
+  field.addEventListener('focus',function(){try{closePanels();}catch(e){}});
+  field.addEventListener('keydown',function(e){if(e.key==='Enter')try{sendMe();}catch(x){}});
+  btn.addEventListener('click',function(){try{sendMe();}catch(e){}});
+  D('bvoice').addEventListener('click',function(){toast('语音是装饰按钮');});
+  D('bemoji').addEventListener('click',function(){try{togglePanel('emoji');}catch(e){}});
+  D('bplus').addEventListener('click',function(){try{togglePanel('ext');}catch(e){}});
+  try{updateHeader();}catch(e){}
+  renderMsgs();
+  chatBg();
+};
+var _rs=window.renderMsgs;
+window.renderMsgs=function(){
+  var r;try{r=_rs.apply(null,arguments);}catch(e){}
+  try{chatBg();}catch(e){}
+  try{attachDbl();}catch(e){}
+  return r;
+};
+function attachDbl(){
+  QA('#s-chat .mav').forEach(function(av){
+    if(av._db)return;av._db=true;
+    var last=0;
+    av.addEventListener('touchend',function(){
+      var now=Date.now();
+      if(now-last<340){last=0;try{window.patAction();}catch(e){}}
+      else last=now;
+    },{passive:true});
+    av.addEventListener('dblclick',function(){try{window.patAction();}catch(e){}});
+  });
+}
+
+/* ===== 时钟组件背景 ===== */
+if(window.clockSVG){
+  var _cs=window.clockSVG;
+  window.clockSVG=function(){
+    var inner;
+    try{inner=_cs.apply(null,arguments);}catch(e){return '';}
+    if(!inner)return inner;
+    var a=state.appearance||{},s='';
+    if(a.clockBg)s+='background-image:url("'+a.clockBg+'");background-size:cover;background-position:center;';
+    if(a.clockBgColor)s+='background-color:'+a.clockBgColor+';';
+    if(a.clockOpacity!=null)s+='opacity:'+(a.clockOpacity/100)+';';
+    if(!s)return inner;
+    return '<div style="width:100%;height:100%;border-radius:inherit;overflow:hidden;display:flex;align-items:center;justify-content:center;'+s+'">'+inner+'</div>';
+  };
+}
+window.editWidget=function(id){
+  var w=null;state.home.widgets.forEach(function(x){if(x.id===id)w=x;});
+  if(!w)return;
+  if(w.type==='clock'){
+    var a=state.appearance;
+    modalRoot.innerHTML='<div class="ov" data-close></div><div class="dlg"><div class="dlt">时钟背景</div><div class="dlb">'
+     +'<button type="button" class="btn s" id="ckup">选择背景图</button>'
+     +'<button type="button" class="btn s" id="ckclr">清除背景图</button>'
+     +'<div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><span>背景色</span><span><input type="color" id="ckc" value="'+(a.clockBgColor||'#ffffff')+'" style="width:44px;height:32px;border:none;background:none"><button type="button" class="btn s" id="ckcr">清除</button></span></div>'
+     +'<div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><span>透明度</span><span><input type="range" id="ckop" min="10" max="100" value="'+(a.clockOpacity==null?100:a.clockOpacity)+'" style="width:96px"></span></div>'
+     +'</div><div class="dlbt"><button type="button" class="dlb2 p" data-close>完成</button></div></div>';
+    QA('[data-close]',modalRoot).forEach(function(x){x.addEventListener('click',closeModal)});
+    D('ckup').addEventListener('click',function(){pickImage(600,.82).then(function(src){if(src){a.clockBg=src;save();renderGrid();}});});
+    D('ckclr').addEventListener('click',function(){a.clockBg='';save();renderGrid();});
+    D('ckc').addEventListener('input',function(e){a.clockBgColor=e.target.value;save();renderGrid();});
+    D('ckcr').addEventListener('click',function(){a.clockBgColor='';save();renderGrid();});
+    D('ckop').addEventListener('input',function(e){a.clockOpacity=parseInt(e.target.value,10);save();renderGrid();});
+    return;
+  }
+  if(w.type==='image'){
+    modalRoot.innerHTML='<div class="ov" data-close></div><div class="dlg"><div class="dlt">图片组件</div><div class="dlb">'
+     +'<button type="button" class="btn s" id="wiup">选择图片</button>'
+     +'<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span>透明度</span><span><input type="range" id="wiop" min="0" max="100" value="'+(w.opacity==null?100:w.opacity)+'" style="width:96px"></span></div>'
+     +'</div><div class="dlbt"><button type="button" class="dlb2 p" data-close>关闭</button></div></div>';
+    QA('[data-close]',modalRoot).forEach(function(x){x.addEventListener('click',closeModal)});
+    D('wiup').addEventListener('click',function(){pickImage(900,.82).then(function(src){if(src){w.src=src;save();renderGrid();}});});
+    D('wiop').addEventListener('input',function(e){w.opacity=parseInt(e.target.value,10);save();renderGrid();});
+    return;
+  }
+  if(w.type==='music'){
+    modalRoot.innerHTML='<div class="ov" data-close></div><div class="dlg"><div class="dlt">唱片组件</div><div class="dlb">'
+     +'<input id="wmname" placeholder="显示文字" value="'+esc(w.name||'')+'">'
+     +'<button type="button" class="btn s" id="wmcover">选择封面</button>'
+     +'<input id="wmurl" placeholder="音频URL（可选）" value="'+esc(w.audio||'')+'">'
+     +'</div><div class="dlbt"><button type="button" class="dlb2" data-close>取消</button><button type="button" class="dlb2 p" id="wmsave">保存</button></div></div>';
+    QA('[data-close]',modalRoot).forEach(function(x){x.addEventListener('click',closeModal)});
+    D('wmcover').addEventListener('click',function(){pickImage(300,.85).then(function(src){if(src){w.src=src;save();renderGrid();}});});
+    D('wmsave').addEventListener('click',function(){
+      w.name=modalRoot.querySelector('#wmname').value.replace(/^\s+|\s+$/g,'');
+      var u=modalRoot.querySelector('#wmurl').value.replace(/^\s+|\s+$/g,'');
+      if(u)w.audio=u;
+      save();closeModal();renderGrid();
+    });
+  }
+};
+
+/* ===== 陪伴 ===== */
+window.renderComp=function(){
+  if(state.companion.active){window.renderCompActive();return;}
+  var el=D('s-comp');if(!el)return;
+  el.innerHTML='<header class="top"><button type="button" class="ib" data-back>'+ICONS.back+'</button>'
+   +'<div class="tt">陪伴</div><button type="button" class="ib" id="compstyle">'+ICONS.palette+'</button></header>'
+   +'<div class="scr"><div class="scg">'
+   +Object.keys(SCENES).map(function(k){
+     var s=SCENES[k],cfg=(state.screens['comp-'+k])||{};
+     var bgs=cfg.bg?('background-image:url("'+cfg.bg+'");background-size:cover;background-position:center;'):('background:'+s.g+';');
+     if(cfg.bgColor)bgs+='background-color:'+cfg.bgColor+';';
+     var op=cfg.opacity==null?100:cfg.opacity;
+     return '<div class="scc" data-scene="'+k+'">'
+      +'<div class="scb" style="'+bgs+'opacity:'+(op/100)+'"></div>'
+      +'<div class="scn">'+s.name+'</div>'
+      +'<button type="button" class="scset" data-set="'+k+'" style="position:absolute;right:8px;top:8px;z-index:3;width:30px;height:30px;border:none;border-radius:50%;background:rgba(0,0,0,.35);color:#fff;display:flex;align-items:center;justify-content:center">'+ICONS.palette+'</button></div>';
+   }).join('')
+   +'</div></div>';
+  var cs=D('compstyle');if(cs)cs.addEventListener('click',function(){openScreenStyle('comp');});
+  QA('[data-set]',el).forEach(function(b){
+    b.addEventListener('click',function(e){e.stopPropagation();window.openCompStyle(b.getAttribute('data-set'));});
+  });
+  QA('[data-scene]',el).forEach(function(c){
+    var sup=false;
+    longPress(c,function(){sup=true;setTimeout(function(){sup=false;},500);window.openCompStyle(c.getAttribute('data-scene'));});
+    c.addEventListener('click',function(){if(sup)return;window.chooseCompanion(c.getAttribute('data-scene'));});
+  });
+};
+window.openCompStyle=function(scene){
+  var key='comp-'+scene;
+  if(!state.screens[key])state.screens[key]={bg:'',bgColor:'',accent:'',panelOpacity:null};
+  var cfg=state.screens[key];
+  var op=cfg.opacity==null?100:cfg.opacity;
+  modalRoot.innerHTML='<div class="ov" data-close></div><div class="dlg"><div class="dlt">'+SCENES[scene].name+' 样式</div><div class="dlb">'
+   +'<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span>背景图</span><span><button type="button" class="btn s" id="cbgup">上传</button><button type="button" class="btn s" id="cbgclr">清除</button></span></div>'
+   +'<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span>背景色</span><span><input type="color" id="cbgc" value="'+(cfg.bgColor||'#2b2b2b')+'" style="width:44px;height:32px;border:none;background:none"><button type="button" class="btn s" id="cbgcr">默认</button></span></div>'
+   +'<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span>背景透明度</span><span><input type="range" id="cbop" min="0" max="100" value="'+op+'" style="width:96px"><b id="cbopv" style="font-size:.8rem;color:var(--tx2);min-width:34px;text-align:right">'+op+'%</b></span></div>'
+   +'</div><div class="dlbt"><button type="button" class="dlb2 p" data-close>完成</button></div></div>';
+  QA('[data-close]',modalRoot).forEach(function(x){x.addEventListener('click',closeModal)});
+  D('cbgup').addEventListener('click',function(){pickImage(1000,.78).then(function(src){if(src){cfg.bg=src;save();window.renderComp();}});});
+  D('cbgclr').addEventListener('click',function(){cfg.bg='';save();window.renderComp();});
+  D('cbgc').addEventListener('input',function(e){cfg.bgColor=e.target.value;save();window.renderComp();});
+  D('cbgcr').addEventListener('click',function(){cfg.bgColor='';save();window.renderComp();});
+  D('cbop').addEventListener('input',function(e){cfg.opacity=parseInt(e.target.value,10);D('cbopv').textContent=e.target.value+'%';save();window.renderComp();});
+};
+window.chooseCompanion=function(scene){
+  var s=SCENES[scene];
+  var def=scene==='sleep'?480:scene==='work'?45:scene==='study'?25:30;
+  var allowRest=scene==='sleep';
+  modalRoot.innerHTML='<div class="ov" data-close></div><div class="dlg"><div class="dlt">'+s.name+'</div><div class="dlb">'
+   +(allowRest?'<div class="sg" style="width:100%;display:flex" id="cpmode"><button type="button" data-m="countdown" class="on" style="flex:1">倒计时</button><button type="button" data-m="rest" style="flex:1">好好休息</button></div>':'')
+   +'<input id="cpmin" type="number" value="'+def+'"></div>'
+   +'<div class="dlbt"><button type="button" class="dlb2" data-close>取消</button><button type="button" class="dlb2 p" id="cpgo">发起邀请</button></div></div>';
+  var mode='countdown';
+  if(allowRest){
+    QA('#cpmode button',modalRoot).forEach(function(b){
+      b.addEventListener('click',function(){
+        mode=b.getAttribute('data-m');
+        QA('#cpmode button',modalRoot).forEach(function(x){x.className=(x===b)?'on':'';});
+        D('cpmin').style.display=mode==='countdown'?'':'none';
+      });
+    });
+  }
+  QA('[data-close]',modalRoot).forEach(function(x){x.addEventListener('click',closeModal)});
+  D('cpgo').addEventListener('click',function(){
+    var min=Math.max(1,parseInt(D('cpmin').value,10)||def);
+    closeModal();
+    try{inviteComp(scene,mode,min);}catch(e){window.startComp(scene,mode,min);}
+  });
+};
+window.startComp=function(scene,mode,min){
+  if(scene!=='sleep'&&mode!=='countdown')mode='countdown';
+  state.companion={active:true,scene:scene,mode:mode,startTime:Date.now(),duration:mode==='countdown'?Math.max(1,min)*60000:0};
+  save();
+  try{lockScreen();}catch(e){}
+  try{if(isOpen('comp'))window.renderCompActive();}catch(e){}
+  try{scheduleLeave();}catch(e){}
+};
+window.incomingComp=function(){
+  if(state.companion.active||state.call.active||state.call.ring)return;
+  var keys=Object.keys(SCENES);
+  var scene=keys[Math.floor(Math.random()*keys.length)];
+  var mode=(scene==='sleep'&&Math.random()<0.5)?'rest':'countdown';
+  var min=rnd(15,60);
+  var handled=false;
+  modalRoot.innerHTML='<div class="ov"></div><div class="dlg"><div class="dlt">'+SCENES[scene].name+'</div>'
+   +'<div class="dlb" style="text-align:center;color:var(--tx2)">'+esc(state.profile.name)+'邀请你'+SCENES[scene].name+'<br>'+(mode==='rest'?'好好休息':'约'+min+'分钟')+'</div>'
+   +'<div class="dlbt"><button type="button" class="dlb2" id="cirj">拒绝</button><button type="button" class="dlb2 p" id="ciac">接受</button></div></div>';
+  try{playRecv();}catch(e){}
+  try{notifyMsg('邀请你'+SCENES[scene].name);}catch(e){}
+  var t=setTimeout(function(){
+    if(handled)return;
+    handled=true;closeModal();
+    try{addSys('你错过了'+SCENES[scene].name+'邀请');}catch(e){}
+  },25000);
+  D('ciac').addEventListener('click',function(){
+    if(handled)return;
+    handled=true;clearTimeout(t);closeModal();
+    try{addSys('你接受了邀请');}catch(e){}
+    window.startComp(scene,mode,min);
+  });
+  D('cirj').addEventListener('click',function(){
+    if(handled)return;
+    handled=true;clearTimeout(t);closeModal();
+    try{addSys('你拒绝了'+SCENES[scene].name+'邀请');}catch(e){}
+  });
+};
+window.renderCompActive=function(){
+  var s=state.companion;if(!s.scene)return;
+  var sc=SCENES[s.scene];
+  var cfg=(state.screens['comp-'+s.scene])||{};
+  var mode=state.appearance.compMode||'immersive';
+  var el=D('s-comp');if(!el)return;
+  var bgStyle=cfg.bg?('background-image:url("'+cfg.bg+'");background-size:cover;background-position:center;'):('background:'+sc.g+';');
+  if(cfg.bgColor)bgStyle+='background-color:'+cfg.bgColor+';';
+  var inner='<div class="cpn">'+sc.name+'</div>'
+   +'<div class="cpt" id="cptime">--:--</div>'
+   +'<div class="cpbt"><button type="button" class="cpb" id="cpchat">去聊天</button><button type="button" class="cpb end" id="cpend">结束</button></div>';
+  if(mode==='card'){
+    el.innerHTML='<header class="top"><button type="button" class="ib" data-back>'+ICONS.back+'</button><div class="tt">'+sc.name+'</div><span class="sp2"></span></header>'
+     +'<div class="cpf" style="'+bgStyle+'"><div class="veil" style="background:rgba(0,0,0,'+((state.appearance.compOverlay==null?42:state.appearance.compOverlay)/100)+')"></div><div class="cpc">'+inner+'</div></div>';
+  }else{
+    el.innerHTML='<header class="top"><button type="button" class="ib" data-back>'+ICONS.back+'</button><div class="tt">'+sc.name+'</div><button type="button" class="ib" id="compstyle2">'+ICONS.palette+'</button></header>'
+     +'<div class="cpf'+(mode==='minimal'?' min':'')+'" style="'+(mode==='minimal'?'':bgStyle)+'">'
+     +(mode==='minimal'?'':'<div class="veil" style="background:rgba(0,0,0,'+((state.appearance.compOverlay==null?42:state.appearance.compOverlay)/100)+')"></div>')
+     +'<div class="cpi">'+inner+'</div></div>';
+  }
+  var ct=D('cptime');if(ct)ct.style.fontSize=(state.appearance.compTimerSize||3.2)+'rem';
+  D('cpchat').addEventListener('click',function(){openApp('chat');});
+  D('cpend').addEventListener('click',function(){try{endComp(false);}catch(e){}});
+  var s2=D('compstyle2');if(s2)s2.addEventListener('click',function(){openScreenStyle('comp');});
+  try{updateCompTimer(false);}catch(e){}
+};
+
+/* ===== 信件 ===== */
+window.letterText=function(){
+  var bl={},i;
+  (state.cardLibrary.blockedGroups||[]).forEach(function(g){bl[g]=1;});
+  var cs=[];
+  (state.cardLibrary.cards||[]).forEach(function(c){if(!c.blocked&&!c.image&&!bl[c.group])cs.push(c);});
+  if(!cs.length)return '今天也想和你说说话。';
+  var n=rnd(2,4),parts=[];
+  for(i=0;i<n;i++)parts.push(pick(cs).text);
+  return parts.join('\n');
+};
+window.renderLetters=function(){
+  var el=D('s-letters');if(!el)return;
+  var list=state.letters.slice().sort(function(a,b){return b.time-a.time;});
+  el.innerHTML='<header class="top"><button type="button" class="ib" data-back>'+ICONS.back+'</button>'
+   +'<div class="tt">信件</div><button type="button" class="ib" id="lstyle">'+ICONS.palette+'</button>'
+   +'<button type="button" class="ib" id="lnew">'+ICONS.pen+'</button></header>'
+   +'<div class="scr"><div id="llist"></div></div>';
+  var ls=D('lstyle');if(ls)ls.addEventListener('click',function(){openScreenStyle('letters');});
+  D('lnew').addEventListener('click',function(){window.writeLetter();});
+  var wrap=D('llist');
+  if(!list.length){wrap.innerHTML='<div class="emp">还没有信件</div>';return;}
+  wrap.innerHTML='';
+  list.forEach(function(l){
+    var last=l.messages[l.messages.length-1]||{text:'',time:l.time};
+    var d=document.createElement('div');d.className='litem';
+    d.innerHTML='<div class="lhd"><span>'+(l.from==='me'?'我写的信':'来自 '+esc(state.profile.name))+' · '+l.messages.length+' 封</span>'
+     +'<span style="display:flex;align-items:center">'+fmtTime(last.time)+(l.from==='them'&&!l.read?'<span class="ldot"></span>':'')+'</span></div>'
+     +'<div class="lpv">'+esc(last.text)+'</div>';
+    d.addEventListener('click',function(){window.openLetter(l.id);});
+    wrap.appendChild(d);
+  });
+};
+window.openLetter=function(id){
+  var l=null;state.letters.forEach(function(x){if(x.id===id)l=x;});
+  if(!l)return;
+  if(l.from==='them'&&!l.read){l.read=true;save();}
+  window.currentLetter=id;
+  openApp('letter');
+  window.renderLetterThread();
+};
+window.renderLetterThread=function(){
+  var l=null;state.letters.forEach(function(x){if(x.id===window.currentLetter)l=x;});
+  var el=D('s-letter');if(!el)return;
+  if(!l){el.innerHTML='<div class="emp">信件不存在</div>';return;}
+  el.innerHTML='<header class="top"><button type="button" class="ib" data-back>'+ICONS.back+'</button>'
+   +'<div class="tt">'+esc(state.profile.name)+' 的信</div><button type="button" class="ib" id="ltstyle">'+ICONS.palette+'</button></header>'
+   +'<div class="lvb" id="lvbody"></div>'
+   +'<div class="lbar"><input class="cf" id="lvinput" placeholder="回信…" style="flex:1;background:var(--bg3);border-radius:18px;padding:9px 14px"><button type="button" class="sd on" id="lvsend">寄出</button></div>';
+  var body=D('lvbody');
+  var ltBg=state.screens.letter&&state.screens.letter.bg;
+  if(ltBg)body.style.backgroundImage='url("'+ltBg+'")';
+  body.innerHTML='';
+  l.messages.forEach(function(m){
+    var d=document.createElement('div');
+    d.className='ltb '+(m.from==='me'?'ltm2':'ltt');
+    d.innerHTML=esc(m.text)+'<div class="lmeta">'+(m.from==='me'?'我':esc(state.profile.name))+' · '+fmtTime(m.time)+'</div>';
+    body.appendChild(d);
+  });
+  body.scrollTop=body.scrollHeight;
+  var lst=D('ltstyle');if(lst)lst.addEventListener('click',function(){openScreenStyle('letter');});
+  D('lvsend').addEventListener('click',function(){
+    var inp=D('lvinput');
+    var text=inp.value.replace(/^\s+|\s+$/g,'');if(!text)return;
+    inp.value='';
+    l.messages.push({from:'me',text:text,time:Date.now()});
+    l.time=Date.now();save();window.renderLetterThread();playSend();
+    setTimeout(function(){
+      l.messages.push({from:'them',text:window.letterText(),time:Date.now()});
+      l.time=Date.now();save();
+      if(window.currentLetter===l.id)window.renderLetterThread();
+      playRecv();
+      try{notifyMsg('回了一封信');}catch(e){}
+    },rnd(6000,16000));
+  });
+};
+window.writeLetter=function(){
+  openDialog({title:'写信',content:'<textarea id="lttext" rows="8" placeholder="写下想说的话…"></textarea>',buttons:[
+    {label:'取消'},
+    {label:'寄出',primary:true,action:function(close){
+      var text=modalRoot.querySelector('#lttext').value.replace(/^\s+|\s+$/g,'');
+      if(!text){toast('内容为空');return;}
+      var now=Date.now();
+      var l={id:uid(),from:'me',read:true,time:now,messages:[{from:'me',text:text,time:now}]};
+      state.letters.push(l);save();close();
+      try{addSys('你写了一封信');}catch(e){}
+      playSend();toast('已寄出');
+      try{if(isOpen('letters'))window.renderLetters();}catch(e){}
+      setTimeout(function(){
+        l.messages.push({from:'them',text:window.letterText(),time:Date.now()});
+        l.time=Date.now();save();
+        try{addSys('收到一封回信');}catch(e){}
+        playRecv();
+        try{notifyMsg('给你回了一封信');}catch(e){}
+        try{if(isOpen('letters'))window.renderLetters();}catch(e){}
+        if(window.currentLetter===l.id)window.renderLetterThread();
+      },rnd(8000,20000));
+    }}
+  ]});
+};
+window.incomingLetter=function(){
+  var now=Date.now();
+  state.letters.push({id:uid(),from:'them',read:false,time:now,messages:[{from:'them',text:window.letterText(),time:now}]});
+  save();
+  try{addSys('收到一封来信');}catch(e){}
+  playRecv();
+  try{notifyMsg('给你写了一封信');}catch(e){}
+  try{if(isOpen('letters'))window.renderLetters();}catch(e){}
+};
+
+/* ===== 刷新已打开的界面 ===== */
+try{if(isOpen('chat'))window.renderChat();}catch(e){}
+try{if(isOpen('sound'))window.renderSound();}catch(e){}
+try{if(isOpen('comp')){state.companion.active?window.renderCompActive():window.renderComp();}}catch(e){}
+try{if(isOpen('letters'))window.renderLetters();}catch(e){}
+})();
+</script>
