@@ -4979,3 +4979,161 @@ try{
 }catch(e){}
 })();
 </script>
+<script>
+(function(){
+"use strict";
+function $(id){return document.getElementById(id);}
+var KEY=(typeof STORAGE_KEY!=='undefined'&&STORAGE_KEY)?STORAGE_KEY:'companion_v6';
+
+function isQuota(e){
+  if(!e)return false;
+  return e.name==='QuotaExceededError'||e.name==='NS_ERROR_DOM_QUOTA_REACHED'||e.code===22||e.code===1014||/quota/i.test(String(e.message||''));
+}
+function wrapSave(n){
+  var o=window[n];
+  if(typeof o!=='function'||o._w)return;
+  var w=function(){
+    try{return o.apply(null,arguments);}
+    catch(e){
+      if(isQuota(e)){try{toast('存储已满，请删掉一些图片');}catch(x){}return;}
+      throw e;
+    }
+  };
+  w._w=true;window[n]=w;
+}
+wrapSave('save');
+wrapSave('saveNow');
+
+function usage(){
+  var n=0;
+  try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);n+=(localStorage.getItem(k)||'').length;}}catch(e){}
+  return n;
+}
+function kb(n){return (n/1024).toFixed(1)+' KB';}
+
+function blobDownload(name,text,type){
+  var blob=new Blob([text],{type:type||'application/json'});
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement('a');
+  a.href=url;a.download=name;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function(){try{URL.revokeObjectURL(url);}catch(e){}if(a.parentNode)a.parentNode.removeChild(a);},2000);
+}
+
+function safeExport(){
+  var s;
+  try{ s=JSON.stringify(state); }
+  catch(e){ try{toast('导出失败：数据异常');}catch(x){} return; }
+  try{
+    blobDownload('伴-备份.json',s);
+    try{toast('已导出 '+kb(s.length));}catch(x){}
+  }catch(e){
+    try{toast('导出失败，请重试');}catch(x){}
+  }
+  s=null;
+}
+
+function safeImport(){
+  var inp=document.createElement('input');
+  inp.type='file';inp.accept='application/json,.json';
+  inp.onchange=function(){
+    var f=inp.files&&inp.files[0];
+    if(!f)return;
+    var mb=f.size/1048576;
+    if(mb>4.5){
+      if(!confirm('这个备份约 '+mb.toFixed(1)+' MB，接近浏览器存储上限，可能导入失败。仍要继续吗？'))return;
+    }
+    var fr=new FileReader();
+    fr.onerror=function(){try{toast('读取文件失败');}catch(e){}};
+    fr.onload=function(){
+      var text=fr.result;
+      try{fr.result=null;}catch(e){}
+      setTimeout(function(){
+        var parsed;
+        try{ parsed=JSON.parse(text); }
+        catch(e){ text=null; try{toast('导入失败：不是有效的备份文件');}catch(x){} return; }
+        text=null;
+        if(!parsed||typeof parsed!=='object'||Array.isArray(parsed)){
+          try{toast('导入失败：格式不正确');}catch(x){}
+          parsed=null;return;
+        }
+        var prevState=state;
+        var nextState;
+        try{ nextState=deepMerge(clone(DEFAULT_STATE),parsed); }
+        catch(e){ parsed=null; try{toast('导入失败：无法合并数据');}catch(x){} return; }
+        parsed=null;
+        setTimeout(function(){
+          var rollback=function(msg){
+            try{ state=prevState; }catch(e){}
+            try{ toast(msg||'导入失败'); }catch(e){}
+          };
+          try{
+            state=nextState;
+            normalize();
+            saveNow();
+          }catch(e){
+            nextState=null;
+            rollback(isQuota(e)?'导入失败：存储空间不足，请先删掉一些图片':'导入失败：'+((e&&e.message)||'未知错误'));
+            return;
+          }
+          nextState=null;
+          try{toast('导入成功，正在刷新…');}catch(e){}
+          setTimeout(function(){
+            try{ goHome(); }catch(e){}
+            setTimeout(function(){
+              try{ applyAll(); }catch(e){}
+              setTimeout(function(){ try{ buildHome(); }catch(e){} },150);
+            },150);
+          },250);
+        },50);
+      },50);
+    };
+    fr.readAsText(f);
+  };
+  inp.click();
+}
+
+function renderDataSafe(){
+  var el=$('s-data');
+  if(!el)return;
+  var used=usage();
+  var mb=used/1048576;
+  var warn=mb>=3.6;
+  el.innerHTML='<header class="top"><button type="button" class="ib" data-back>'+ICONS.back+'</button>'
+   +'<div class="tt">数据</div>'
+   +'<button type="button" class="ib" id="datastyle">'+ICONS.palette+'</button></header>'
+   +'<div class="scr">'
+   +'<section><h3>存储</h3><div class="card">'
+   +'<div class="rw"><div class="rl">已用空间</div><div class="rc" style="color:'+(warn?'var(--red)':'var(--tx2)')+'">'+kb(used)+' / 约 5 MB</div></div>'
+   +(warn?'<div style="font-size:.8rem;color:var(--red);padding-top:6px;line-height:1.5">存储接近上限了，建议删掉一些背景图、表情图或朋友圈图片</div>':'')
+   +'</div></section>'
+   +'<section><h3>备份</h3><div class="card" style="display:flex;flex-direction:column;gap:10px">'
+   +'<button type="button" class="btn f" id="dexp">导出全部备份</button>'
+   +'<button type="button" class="btn f" id="dimp">导入全部备份</button>'
+   +'<div style="font-size:.78rem;color:var(--tx2);line-height:1.6">建议：导入前先导出一次当前备份留底。</div>'
+   +'</div></section>'
+   +'<section><h3>危险</h3><div class="card">'
+   +'<button type="button" class="btn f d" id="dreset">重置所有数据</button>'
+   +'</div></section>'
+   +'</div>';
+  var b1=$('datastyle');
+  if(b1)b1.addEventListener('click',function(){openScreenStyle('data')});
+  $('dexp').addEventListener('click',safeExport);
+  $('dimp').addEventListener('click',safeImport);
+  $('dreset').addEventListener('click',function(){
+    openDialog({
+      title:'重置所有数据',
+      content:'将删除全部数据，无法恢复。',
+      buttons:[
+        {label:'取消'},
+        {label:'重置',danger:true,action:function(){try{localStorage.removeItem(KEY);}catch(e){}location.reload();}}
+      ]
+    });
+  });
+}
+window.renderData=renderDataSafe;
+
+try{if(typeof isOpen==='function'&&isOpen('data'))renderDataSafe();}catch(e){}
+})();
+</script>
