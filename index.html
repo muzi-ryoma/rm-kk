@@ -5821,3 +5821,21 @@ window.renderEmojiPanel=function(){
 try{var pp=$('pemoji');if(pp&&pp.className&&pp.className.indexOf('on')>=0)window.renderEmojiPanel();}catch(e){}
 })();
 </script>
+<script>
+(function(){
+var st=document.createElement('style');
+st.textContent=
+'#pemoji.on{display:block!important;'
++'height:46vh!important;min-height:280px!important;max-height:46vh!important;'
++'overflow-y:auto!important;overflow-x:hidden!important;'
++'-webkit-overflow-scrolling:touch!important;overscroll-behavior:contain!important;'
++'touch-action:pan-y!important;}'
++'#pemoji .ebody{display:block!important;height:auto!important;max-height:none!important;'
++'overflow:visible!important;padding-bottom:20px!important;}'
++'#pemoji .etab{position:sticky!important;top:0!important;z-index:5!important;background:var(--pan)!important;}'
++'#pemoji .egr{display:flex!important;flex-wrap:wrap!important;gap:6px!important;}'
++'.cfoot{overflow:visible!important;}'
++'.cfoot .pnl.on{overflow:visible!important;}';
+document.head.appendChild(st);
+})();
+</script>
