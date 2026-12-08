@@ -5394,3 +5394,299 @@ window.renderEmojiPanel=function(){
 try{var p=$('pemoji');if(p&&p.className&&p.className.indexOf('on')>=0)window.renderEmojiPanel();}catch(e){}
 })();
 </script>
+<script>
+(function(){
+"use strict";
+function $(id){return document.getElementById(id);}
+function qsa(sel,root){return Array.prototype.slice.call((root||document).querySelectorAll(sel));}
+function uniq(a){var s={},r=[],i;for(i=0;i<a.length;i++){if(!s[a[i]]){s[a[i]]=1;r.push(a[i]);}}return r;}
+
+/* ===== 数据结构 ===== */
+if(!state.emojiBank)state.emojiBank={emoji:[],kao:[]};
+if(!state.emojiBank.emoji)state.emojiBank.emoji=[];
+if(!state.emojiBank.kao)state.emojiBank.kao=[];
+if(!state.emojis)state.emojis=[];
+state.emojis.forEach(function(e){if(!e.grp)e.grp='shared';});
+(function seed(){
+  try{
+    var be=(window.EMOJIS||(typeof EMOJIS!=='undefined'?EMOJIS:[]))||[];
+    var bk=(window.KAOS||(typeof KAOS!=='undefined'?KAOS:[]))||[];
+    if(be.length&&!state.emojiBank.emoji.length)state.emojiBank.emoji=uniq(be.slice());
+    if(bk.length&&!state.emojiBank.kao.length)state.emojiBank.kao=uniq(bk.slice());
+  }catch(e){}
+})();
+try{save();}catch(e){}
+
+function sharedImgs(){return state.emojis.filter(function(e){return e.grp!=='mine';});}
+function mineImgs(){return state.emojis.filter(function(e){return e.grp==='mine';});}
+
+/* ===== 样式 ===== */
+var st=document.createElement('style');
+st.textContent='#pemoji.on{min-height:300px!important;max-height:56vh!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch}'
++'.egrp{margin-top:12px;font-size:.78rem;color:var(--tx2);font-weight:600}'
++'#pemoji .ec{width:46px!important;height:46px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;overflow:hidden!important;padding:0!important}'
++'#pemoji .ec img{width:100%!important;height:100%!important;object-fit:cover!important;display:block!important}'
++'#pemoji .egr{display:flex!important;flex-wrap:wrap!important;gap:6px!important}';
+document.head.appendChild(st);
+
+/* ===== 表情面板 ===== */
+function imgGrid(list,editable){
+  var g=document.createElement('div');g.className='egr';
+  list.forEach(function(e){
+    var b=document.createElement('button');b.type='button';b.className='ec';
+    var im=document.createElement('img');im.src=e.src;b.appendChild(im);
+    b.addEventListener('click',function(){pushMe({type:'emoji',sub:'img',image:e.src});});
+    if(editable){
+      longPress(b,function(){
+        openDialog({title:'删除图片表情',content:'确定删除？',buttons:[
+          {label:'取消'},
+          {label:'删除',danger:true,action:function(close){
+            state.emojis=state.emojis.filter(function(x){return x.id!==e.id;});
+            save();close();window.renderEmojiPanel();
+          }}
+        ]});
+      });
+    }
+    g.appendChild(b);
+  });
+  return g;
+}
+function addImgBtn(grp,label){
+  var b=document.createElement('button');
+  b.type='button';b.className='btn f';b.style.marginTop='10px';b.textContent=label;
+  b.addEventListener('click',function(){
+    var inp=document.createElement('input');
+    inp.type='file';inp.accept='image/*';inp.multiple=true;
+    inp.onchange=function(){
+      var files=Array.prototype.slice.call(inp.files||[]);
+      if(!files.length)return;
+      var i=0,done=0;
+      function next(){
+        if(i>=files.length){
+          save();window.emojiTab='img';window.renderEmojiPanel();
+          toast('已添加 '+done+' 个');
+          return;
+        }
+        var f=files[i++];
+        compressImg(f,240,.8).then(function(src){
+          if(src){state.emojis.push({id:uid(),src:src,grp:grp});done++;}
+          next();
+        }).catch(function(){next();});
+      }
+      next();
+    };
+    inp.click();
+  });
+  return b;
+}
+window.renderEmojiPanel=function(){
+  try{
+    var p=$('pemoji');if(!p)return;
+    var tab=window.emojiTab||'emoji';
+    p.innerHTML='<div class="etab">'
+     +'<button type="button" data-tab="emoji" class="'+(tab==='emoji'?'on':'')+'">表情</button>'
+     +'<button type="button" data-tab="kao" class="'+(tab==='kao'?'on':'')+'">颜文字</button>'
+     +'<button type="button" data-tab="img" class="'+(tab==='img'?'on':'')+'">图片</button>'
+     +'</div><div class="ebody" id="ebX"></div>';
+    qsa('[data-tab]',p).forEach(function(b){
+      b.addEventListener('click',function(){window.emojiTab=b.getAttribute('data-tab');window.renderEmojiPanel();});
+    });
+    var body=$('ebX');
+    if(tab==='emoji'){
+      var g=document.createElement('div');g.className='egr';
+      (state.emojiBank.emoji||[]).forEach(function(txt){
+        var b=document.createElement('button');b.type='button';b.className='ec';b.textContent=txt;
+        b.addEventListener('click',function(){pushMe({type:'emoji',sub:'emoji',text:txt});});
+        g.appendChild(b);
+      });
+      body.appendChild(g);
+    }else if(tab==='kao'){
+      var g2=document.createElement('div');g2.className='egr';
+      (state.emojiBank.kao||[]).forEach(function(txt){
+        var b=document.createElement('button');b.type='button';b.className='ec k';b.textContent=txt;
+        b.addEventListener('click',function(){pushMe({type:'emoji',sub:'kao',text:txt});});
+        g2.appendChild(b);
+      });
+      body.appendChild(g2);
+    }else{
+      var sh=sharedImgs(),mi=mineImgs();
+      var t1=document.createElement('div');t1.className='egrp';t1.textContent='共用（对方也能用）';body.appendChild(t1);
+      if(sh.length)body.appendChild(imgGrid(sh,true));
+      else{var e1=document.createElement('div');e1.className='emp';e1.style.padding='8px 0';e1.textContent='暂无';body.appendChild(e1);}
+      body.appendChild(addImgBtn('shared','批量添加共用图片表情'));
+      var t2=document.createElement('div');t2.className='egrp';t2.textContent='我的专属（只有我能发）';body.appendChild(t2);
+      if(mi.length)body.appendChild(imgGrid(mi,true));
+      else{var e2=document.createElement('div');e2.className='emp';e2.style.padding='8px 0';e2.textContent='暂无';body.appendChild(e2);}
+      body.appendChild(addImgBtn('mine','批量添加专属图片表情'));
+    }
+  }catch(e){try{toast('表情面板出错');}catch(x){}}
+};
+
+/* ===== 对方也能发表情/颜文字/共用图片 ===== */
+window.themContent=function(){
+  var rr=Math.random();
+  if(rr<0.06){
+    var sh=sharedImgs();
+    if(sh.length)return {type:'emoji',sub:'img',image:pick(sh).src};
+  }else if(rr<0.12){
+    if(state.emojiBank.kao&&state.emojiBank.kao.length)return {type:'emoji',sub:'kao',text:pick(state.emojiBank.kao)};
+  }else if(rr<0.18){
+    if(state.emojiBank.emoji&&state.emojiBank.emoji.length)return {type:'emoji',sub:'emoji',text:pick(state.emojiBank.emoji)};
+  }else if(rr<0.23){
+    return {type:'redpacket',amount:(Math.random()*888+8.88).toFixed(2),note:pick(['恭喜发财','大吉大利','给你买糖','天天开心']),opened:false};
+  }
+  var f=state.features||{};
+  var seps=(f.separators||' ').split('');
+  if(!seps.length)seps=[' '];
+  if(f.multiSentence&&Math.random()<0.5){
+    var n=rnd(2,4),parts=[],imgs=[],i,c;
+    for(i=0;i<n;i++){c=pickCard();if(c){if(c.image)imgs.push(c.image);else parts.push(c.text);}}
+    if(imgs.length)return {type:'image',image:pick(imgs)};
+    if(parts.length){var out='';parts.forEach(function(x,j){out+=x+(j===parts.length-1?'':pick(seps));});return {type:'text',text:out};}
+  }
+  var c2=pickCard();
+  if(!c2)return {type:'text',text:'在的'};
+  if(c2.image)return {type:'image',image:c2.image};
+  return {type:'text',text:c2.text};
+};
+
+/* ===== 字卡页「表情库」入口 ===== */
+var _rc=window.renderCards;
+window.renderCards=function(){
+  var r;try{r=_rc.apply(null,arguments);}catch(e){}
+  try{
+    var top=document.querySelector('#s-cards .top');
+    if(top&&!$('btnEBank')){
+      var b=document.createElement('button');b.type='button';b.className='ib';b.id='btnEBank';
+      b.innerHTML=(window.ICONS&&ICONS.smile)||'';
+      b.addEventListener('click',openEmojiBank);
+      top.appendChild(b);
+    }
+  }catch(e){}
+  return r;
+};
+function openEmojiBank(){
+  var tab='emoji';
+  function draw(){
+    modalRoot.innerHTML='<div class="ov" data-close></div><div class="dlg" style="max-height:82vh;overflow-y:auto"><div class="dlt">表情库</div><div class="dlb" id="ebkB"></div><div class="dlbt"><button type="button" class="dlb2 p" data-close>完成</button></div></div>';
+    qsa('[data-close]',modalRoot).forEach(function(x){x.addEventListener('click',closeModal)});
+    var body=$('ebkB');
+    var tabs=document.createElement('div');
+    tabs.style.cssText='display:flex;gap:8px;margin-bottom:10px';
+    [['emoji','表情'],['kao','颜文字'],['img','图片表情']].forEach(function(t){
+      var b=document.createElement('button');b.type='button';b.className='btn s';
+      if(t[0]===tab){b.style.background='var(--ac)';b.style.color='#fff';}
+      b.textContent=t[1];
+      b.addEventListener('click',function(){tab=t[0];draw();});
+      tabs.appendChild(b);
+    });
+    body.appendChild(tabs);
+    if(tab==='emoji'||tab==='kao'){
+      var key=tab;
+      var list=state.emojiBank[key]||[];
+      var g=document.createElement('div');g.className='egr';
+      list.forEach(function(txt,idx){
+        var w=document.createElement('span');w.style.cssText='position:relative;display:inline-flex';
+        var b=document.createElement('button');b.type='button';b.className='ec';b.textContent=txt;b.style.pointerEvents='none';
+        var x=document.createElement('button');x.type='button';x.textContent='×';
+        x.style.cssText='position:absolute;top:-4px;right:-4px;width:18px;height:18px;border-radius:50%;background:#e14b4b;color:#fff;border:none;font-size:12px;line-height:17px;padding:0';
+        x.addEventListener('click',function(){state.emojiBank[key].splice(idx,1);save();draw();});
+        w.appendChild(b);w.appendChild(x);g.appendChild(w);
+      });
+      body.appendChild(g);
+      var inp=document.createElement('input');
+      inp.placeholder=tab==='emoji'?'输入表情':'输入颜文字';
+      inp.style.marginTop='10px';
+      body.appendChild(inp);
+      var ab=document.createElement('button');ab.type='button';ab.className='btn f';ab.style.marginTop='8px';ab.textContent='添加';
+      ab.addEventListener('click',function(){
+        var v=(inp.value||'').replace(/^\s+|\s+$/g,'');if(!v)return;
+        state.emojiBank[key].push(v);save();draw();
+      });
+      body.appendChild(ab);
+    }else{
+      [['shared','共用（双方可用）',sharedImgs()],['mine','我的专属',mineImgs()]].forEach(function(sec){
+        var h=document.createElement('div');h.style.cssText='margin-top:10px;font-size:.8rem;color:var(--tx2);font-weight:600';h.textContent=sec[1];
+        body.appendChild(h);
+        if(sec[2].length){
+          var g2=document.createElement('div');g2.className='egr';
+          sec[2].forEach(function(e){
+            var w=document.createElement('span');w.style.cssText='position:relative;display:inline-flex';
+            var b=document.createElement('button');b.type='button';b.className='ec';b.style.pointerEvents='none';
+            b.innerHTML='<img src="'+e.src+'">';
+            var x=document.createElement('button');x.type='button';x.textContent='×';
+            x.style.cssText='position:absolute;top:-4px;right:-4px;width:18px;height:18px;border-radius:50%;background:#e14b4b;color:#fff;border:none;font-size:12px;line-height:17px;padding:0';
+            x.addEventListener('click',function(){state.emojis=state.emojis.filter(function(y){return y.id!==e.id;});save();draw();});
+            w.appendChild(b);w.appendChild(x);g2.appendChild(w);
+          });
+          body.appendChild(g2);
+        }else{
+          var emp=document.createElement('div');emp.style.cssText='font-size:.78rem;color:var(--tx2);padding:6px 0';emp.textContent='暂无';body.appendChild(emp);
+        }
+        var ib=document.createElement('button');ib.type='button';ib.className='btn s';ib.style.marginTop='8px';ib.textContent='批量添加';
+        ib.addEventListener('click',function(){
+          var inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.multiple=true;
+          inp.onchange=function(){
+            var files=Array.prototype.slice.call(inp.files||[]);
+            if(!files.length)return;
+            var i=0,done=0;
+            function next(){
+              if(i>=files.length){save();draw();toast('已添加 '+done+' 个');return;}
+              var f=files[i++];
+              compressImg(f,240,.8).then(function(src){
+                if(src){state.emojis.push({id:uid(),src:src,grp:sec[0]});done++;}
+                next();
+              }).catch(function(){next();});
+            }
+            next();
+          };
+          inp.click();
+        });
+        body.appendChild(ib);
+      });
+    }
+  }
+  draw();
+}
+
+/* ===== 后台音频：打断超 5 秒停，5 秒内恢复 ===== */
+(function(){
+  if(window._kaGuard)return;
+  window._kaGuard=true;
+  var hiddenAt=0;
+  document.addEventListener('visibilitychange',function(){
+    if(document.hidden){hiddenAt=Date.now();return;}
+    if(hiddenAt&&Date.now()-hiddenAt>5000){
+      try{if(window._ka){window._ka.pause();window._ka=null;}}catch(e){}
+    }else{
+      try{
+        if(state.features&&state.features.keepAlive&&typeof _startKeepAlive==='function')_startKeepAlive();
+      }catch(e){}
+    }
+    hiddenAt=0;
+  });
+  setInterval(function(){
+    var a=window._ka;
+    if(!a)return;
+    if(!a._kp){
+      a._kp=true;
+      a.addEventListener('pause',function(){window._kaPausedAt=Date.now();});
+      a.addEventListener('play',function(){window._kaPausedAt=0;});
+    }
+    if(a.paused){
+      var t=window._kaPausedAt||0;
+      if(t&&Date.now()-t>5000){
+        try{a.pause();window._ka=null;}catch(e){}
+      }
+    }
+  },2000);
+})();
+
+try{
+  if(typeof isOpen==='function'&&isOpen('chat')){
+    var pp=$('pemoji');
+    if(pp&&pp.className&&pp.className.indexOf('on')>=0)window.renderEmojiPanel();
+  }
+}catch(e){}
+})();
+</script>
