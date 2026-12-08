@@ -5320,3 +5320,77 @@ st.textContent=
 document.head.appendChild(st);
 })();
 </script>
+<script>
+(function(){
+function $(id){return document.getElementById(id);}
+var st=document.createElement('style');
+st.textContent='#pemoji .ec{width:46px!important;height:46px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;overflow:hidden!important;padding:0!important}#pemoji .ec img{width:100%!important;height:100%!important;object-fit:cover!important;display:block!important}#pemoji .egr{display:flex!important;flex-wrap:wrap!important;gap:6px!important}#pemoji.on{min-height:300px!important;max-height:52vh!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch}#pemoji .ebody{overflow-y:auto!important;-webkit-overflow-scrolling:touch}';
+document.head.appendChild(st);
+
+window.renderEmojiPanel=function(){
+  try{
+    var p=$('pemoji');if(!p)return;
+    if(!state.emojis)state.emojis=[];
+    var tab=window.emojiTab||'emoji';
+    p.innerHTML='<div class="etab">'
+     +'<button type="button" data-tab="emoji" class="'+(tab==='emoji'?'on':'')+'">表情</button>'
+     +'<button type="button" data-tab="kao" class="'+(tab==='kao'?'on':'')+'">颜文字</button>'
+     +'<button type="button" data-tab="img" class="'+(tab==='img'?'on':'')+'">图片</button>'
+     +'</div><div class="ebody" id="ebX"></div>';
+    var tabs=p.querySelectorAll('[data-tab]');
+    for(var i=0;i<tabs.length;i++){(function(b){
+      b.addEventListener('click',function(){window.emojiTab=b.getAttribute('data-tab');window.renderEmojiPanel();});
+    })(tabs[i]);}
+    var body=$('ebX');
+    if(tab==='emoji'||tab==='kao'){
+      var list=(tab==='emoji'?(window.EMOJIS||[]):(window.KAOS||[]));
+      var g=document.createElement('div');g.className='egr';
+      for(var j=0;j<list.length;j++){(function(txt){
+        var b=document.createElement('button');
+        b.type='button';b.className='ec'+(tab==='kao'?' k':'');b.textContent=txt;
+        b.addEventListener('click',function(){pushMe({type:'emoji',sub:(tab==='emoji'?'emoji':'kao'),text:txt});});
+        g.appendChild(b);
+      })(list[j]);}
+      body.appendChild(g);
+    }else{
+      var n=state.emojis.length;
+      var tip=document.createElement('div');
+      tip.style.cssText='font-size:.78rem;color:var(--tx2);padding:2px 0 6px';
+      tip.textContent='图片表情 '+n+' 个'+(n?'（长按可删除）':'');
+      body.appendChild(tip);
+      if(n){
+        var g2=document.createElement('div');g2.className='egr';
+        state.emojis.forEach(function(e){
+          var b=document.createElement('button');b.type='button';b.className='ec';
+          var im=document.createElement('img');im.src=e.src;b.appendChild(im);
+          b.addEventListener('click',function(){pushMe({type:'emoji',sub:'img',image:e.src});});
+          longPress(b,function(){
+            openDialog({title:'删除图片表情',content:'确定删除这个表情？',buttons:[
+              {label:'取消'},
+              {label:'删除',danger:true,action:function(close){
+                state.emojis=state.emojis.filter(function(x){return x.id!==e.id;});
+                save();close();window.renderEmojiPanel();
+              }}
+            ]});
+          });
+          g2.appendChild(b);
+        });
+        body.appendChild(g2);
+      }
+      var add=document.createElement('button');
+      add.type='button';add.className='btn f';add.style.marginTop='12px';add.textContent='添加图片表情';
+      add.addEventListener('click',function(){
+        pickImage(240,.8).then(function(src){
+          if(!src){toast('图片处理失败，换一张试试');return;}
+          if(!state.emojis)state.emojis=[];
+          state.emojis.push({id:uid(),src:src});
+          save();window.emojiTab='img';window.renderEmojiPanel();toast('已添加');
+        }).catch(function(){toast('添加失败');});
+      });
+      body.appendChild(add);
+    }
+  }catch(e){try{toast('表情面板出错');}catch(x){}}
+};
+try{var p=$('pemoji');if(p&&p.className&&p.className.indexOf('on')>=0)window.renderEmojiPanel();}catch(e){}
+})();
+</script>
