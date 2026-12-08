@@ -5690,3 +5690,134 @@ try{
 }catch(e){}
 })();
 </script>
+<script>
+(function(){
+"use strict";
+function $(id){return document.getElementById(id);}
+function used(){var n=0;try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);n+=(localStorage.getItem(k)||'').length;}}catch(e){}return n;}
+function isQuota(e){if(!e)return false;return e.name==='QuotaExceededError'||e.code===22||e.code===1014||/quota/i.test(String(e.message||''));}
+
+/* 压缩更狠：200px / 0.7，一张约 15~25KB */
+window.compactForEmoji=function(f){
+  return compressImg(f,200,0.7);
+};
+
+/* 批量添加：加一个存一次，满了立刻停并提示 */
+function batchAdd(grp,onDone){
+  var inp=document.createElement('input');
+  inp.type='file';inp.accept='image/*';inp.multiple=true;
+  inp.onchange=function(){
+    var files=Array.prototype.slice.call(inp.files||[]);
+    if(!files.length)return;
+    var i=0,ok=0,fail=0;
+    function stop(msg){
+      try{save();}catch(e){}
+      try{onDone&&onDone();}catch(e){}
+      try{toast(msg);}catch(e){}
+    }
+    function next(){
+      if(i>=files.length){stop('已添加 '+ok+' 个'+(fail?('，'+fail+' 个失败'):'')+(ok&&used()>=4.8*1024*1024?'。空间快满了':''));return;}
+      var f=files[i++];
+      compressImg(f,200,0.7).then(function(src){
+        if(!src){fail++;next();return;}
+        if(used()>=4.85*1024*1024){
+          stop('存储已满！本次只加了 '+ok+' 个。请删掉一些图片再继续');
+          return;
+        }
+        var before=state.emojis.length;
+        state.emojis.push({id:uid(),src:src,grp:grp});
+        try{
+          save();
+          if(state.emojis.length===before){throw {name:'QuotaExceededError'};}
+          if(isQuotaMissing()) {throw {name:'QuotaExceededError'};}
+          ok++;
+        }catch(e){
+          state.emojis.pop();
+          if(isQuota(e)){
+            stop('存储已满！本次只加了 '+ok+' 个');
+          }else{
+            fail++;
+          }
+          return;
+        }
+        next();
+      }).catch(function(){fail++;next();});
+    }
+    next();
+  };
+  inp.click();
+}
+function isQuotaMissing(){
+  /* 写入后读回来确认，防止 save 内部吞掉异常 */
+  try{
+    var raw=localStorage.getItem((typeof STORAGE_KEY!=='undefined'&&STORAGE_KEY)||'companion_v6');
+    if(!raw)return true;
+    var o=JSON.parse(raw);
+    return !(o.emojis&&o.emojis.length);
+  }catch(e){return true;}
+}
+
+window.renderEmojiPanel=function(){
+  try{
+    var p=$('pemoji');if(!p)return;
+    if(!state.emojis)state.emojis=[];
+    var tab=window.emojiTab||'emoji';
+    p.innerHTML='<div class="etab">'
+     +'<button type="button" data-tab="emoji" class="'+(tab==='emoji'?'on':'')+'">表情</button>'
+     +'<button type="button" data-tab="kao" class="'+(tab==='kao'?'on':'')+'">颜文字</button>'
+     +'<button type="button" data-tab="img" class="'+(tab==='img'?'on':'')+'">图片</button>'
+     +'</div><div class="ebody" id="ebX"></div>';
+    Array.prototype.forEach.call(p.querySelectorAll('[data-tab]'),function(b){
+      b.addEventListener('click',function(){window.emojiTab=b.getAttribute('data-tab');window.renderEmojiPanel();});
+    });
+    var body=$('ebX');
+    if(tab==='emoji'||tab==='kao'){
+      var list=(tab==='emoji'?((state.emojiBank&&state.emojiBank.emoji)||window.EMOJIS||[]):((state.emojiBank&&state.emojiBank.kao)||window.KAOS||[]));
+      var g=document.createElement('div');g.className='egr';
+      list.forEach(function(txt){
+        var b=document.createElement('button');b.type='button';b.className='ec'+(tab==='kao'?' k':'');b.textContent=txt;
+        b.addEventListener('click',function(){pushMe({type:'emoji',sub:(tab==='emoji'?'emoji':'kao'),text:txt});});
+        g.appendChild(b);
+      });
+      body.appendChild(g);
+    }else{
+      var sh=state.emojis.filter(function(e){return e.grp!=='mine';});
+      var mi=state.emojis.filter(function(e){return e.grp==='mine';});
+      function sec(title,arr,grp,btn){
+        var h=document.createElement('div');h.className='egrp';h.style.cssText='margin-top:12px;font-size:.78rem;color:var(--tx2);font-weight:600';h.textContent=title;body.appendChild(h);
+        if(arr.length){
+          var g2=document.createElement('div');g2.className='egr';
+          arr.forEach(function(e){
+            var b=document.createElement('button');b.type='button';b.className='ec';
+            var im=document.createElement('img');im.src=e.src;b.appendChild(im);
+            b.addEventListener('click',function(){pushMe({type:'emoji',sub:'img',image:e.src});});
+            longPress(b,function(){
+              openDialog({title:'删除图片表情',content:'确定删除？',buttons:[
+                {label:'取消'},
+                {label:'删除',danger:true,action:function(close){
+                  state.emojis=state.emojis.filter(function(x){return x.id!==e.id;});
+                  try{save();}catch(x){}close();window.renderEmojiPanel();
+                }}
+              ]});
+            });
+            g2.appendChild(b);
+          });
+          body.appendChild(g2);
+        }else{
+          var em=document.createElement('div');em.className='emp';em.style.padding='8px 0';em.textContent='暂无';body.appendChild(em);
+        }
+        var ab=document.createElement('button');ab.type='button';ab.className='btn f';ab.style.marginTop='10px';ab.textContent=btn;
+        ab.addEventListener('click',function(){
+          batchAdd(grp,function(){window.emojiTab='img';window.renderEmojiPanel();});
+        });
+        body.appendChild(ab);
+      }
+      sec('共用（对方也能用）',sh,'shared','批量添加共用图片表情');
+      sec('我的专属（只有我能发）',mi,'mine','批量添加专属图片表情');
+    }
+  }catch(e){try{toast('表情面板出错');}catch(x){}}
+};
+
+try{var pp=$('pemoji');if(pp&&pp.className&&pp.className.indexOf('on')>=0)window.renderEmojiPanel();}catch(e){}
+})();
+</script>
