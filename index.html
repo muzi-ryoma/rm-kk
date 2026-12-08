@@ -6011,3 +6011,24 @@ setInterval(function(){
 },1000);
 })();
 </script>
+<script>
+(function(){
+try{if(window._ka&&window._ka.pause)window._ka.pause();}catch(e){}
+window._ka=null;
+try{if(typeof window._startKeepAlive==='function')window._startKeepAlive=function(){};}catch(e){}
+var _play=HTMLMediaElement.prototype.play;
+HTMLMediaElement.prototype.play=function(){
+  try{
+    if(this.loop && (this.muted || this.volume<=0.05)) return Promise.reject(new Error('blocked'));
+  }catch(e){}
+  return _play.apply(this,arguments);
+};
+try{if(state&&state.features)state.features.keepAlive=false;}catch(e){}
+try{if(typeof save==='function')save();}catch(e){}
+try{if(navigator.audioSession)navigator.audioSession.type='ambient';}catch(e){}
+setInterval(function(){
+  try{if(window._ka){window._ka.pause();window._ka=null;}}catch(e){}
+  try{if(navigator.audioSession)navigator.audioSession.type='ambient';}catch(e){}
+},800);
+})();
+</script>
