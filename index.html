@@ -5137,3 +5137,174 @@ window.renderData=renderDataSafe;
 try{if(typeof isOpen==='function'&&isOpen('data'))renderDataSafe();}catch(e){}
 })();
 </script>
+<script>
+(function(){
+"use strict";
+function $(id){return document.getElementById(id);}
+function uniq(a){var s={},r=[],i;for(i=0;i<a.length;i++){var k=a[i];if(!s[k]){s[k]=1;r.push(k);}}return r;}
+
+/* ===== 用你给的清单覆盖，去重后固定 ===== */
+window.EMOJIS=uniq([
+'😡','🙂‍↕️','😿','🥺','😸','😼','😾','😽','🥹','🥲','☺️','😇','😉','😌','🥰',
+'😗','😋','🤨','🧐','😎','🙂‍↔️','🥳','😏','🥰💕','😞','☹️','😣','😖','😫',
+'😠','🤯','😳','😶‍🌫️','😥','🤔','🫢','🫡','🤫','🫠','😶','😐','🫨','😯','🥱',
+'😴','🤤','😮‍💨','🤧','😈','👿','🫶🏻','🤲🏻','👏🏻','👍🏻','👎🏻','✌🏻','👌🏻',
+'🤏🏻','🫳🏻','👉🏻👈🏻','👋🏻','💪🏻','✍🏻','🙏🏻','🫂','🐶','🐱','🫪','🎾','✅','❌'
+]);
+window.KAOS=uniq([
+'˶ᗜ𐃷ᗜ˶',
+'(  ⩌ - ⩌ )',
+'=ᗜωᗜ=',
+'( ⩌⤚⩌)',
+'๐·°(৹˃ᗝ˂৹)°·๐',
+'ᗜ _ ᗜ',
+',,ᗜ 、ᗜ,,',
+'ᗜ v ᗜ',
+'ᗜ - ᗜ',
+'ᗜ - ᗜ💢',
+'💢－Δ－╯╧╧',
+'ᶻz ₍ _    _ ₎',
+'✌️ᗜ _ ᗜ',
+',,ᗜ ~ ᗜ,,',
+'ᗜ _ ᗜ→,,ᗜ - ᗜ,,',
+'ᗜ . ᗜ',
+'ᗜ ⌯ ᗜ'
+]);
+
+/* ===== 表情面板：表情/颜文字固定，图片表情可加可长按删 ===== */
+window.renderEmojiPanel=function(){
+  var p=$('pemoji');if(!p)return;
+  var tab=(typeof emojiTab!=='undefined'&&emojiTab)?emojiTab:'emoji';
+  p.innerHTML='<div class="etab">'
+   +'<button type="button" data-tab="emoji" class="'+(tab==='emoji'?'on':'')+'">表情</button>'
+   +'<button type="button" data-tab="kao" class="'+(tab==='kao'?'on':'')+'">颜文字</button>'
+   +'<button type="button" data-tab="img" class="'+(tab==='img'?'on':'')+'">图片</button>'
+   +'</div><div class="ebody" id="ebodyX"></div>';
+  var body=$('ebodyX');
+  var tabs=p.querySelectorAll('[data-tab]');
+  Array.prototype.forEach.call(tabs,function(b){
+    b.addEventListener('click',function(){
+      emojiTab=b.getAttribute('data-tab');
+      window.renderEmojiPanel();
+    });
+  });
+  if(tab==='emoji'||tab==='kao'){
+    var list=tab==='emoji'?(window.EMOJIS||[]):(window.KAOS||[]);
+    var grid=document.createElement('div');grid.className='egr';
+    list.forEach(function(txt){
+      var b=document.createElement('button');
+      b.type='button';b.className='ec'+(tab==='kao'?' k':'');
+      b.textContent=txt;
+      b.addEventListener('click',function(){
+        if(tab==='emoji')pushMe({type:'emoji',sub:'emoji',text:txt});
+        else pushMe({type:'emoji',sub:'kao',text:txt});
+      });
+      grid.appendChild(b);
+    });
+    body.appendChild(grid);
+  }else{
+    if(state.emojis&&state.emojis.length){
+      var g2=document.createElement('div');g2.className='egr';
+      state.emojis.forEach(function(e){
+        var b=document.createElement('button');
+        b.type='button';b.className='ec';
+        b.innerHTML='<img src="'+e.src+'">';
+        b.addEventListener('click',function(){pushMe({type:'emoji',sub:'img',image:e.src});});
+        longPress(b,function(){
+          openDialog({title:'删除图片表情',content:'确定删除这个表情？',buttons:[
+            {label:'取消'},
+            {label:'删除',danger:true,action:function(close){
+              state.emojis=state.emojis.filter(function(x){return x.id!==e.id;});
+              save();close();window.renderEmojiPanel();
+            }}
+          ]});
+        });
+      });
+      body.appendChild(g2);
+    }else{
+      var emp=document.createElement('div');
+      emp.className='emp';emp.style.padding='16px 0';emp.textContent='还没有图片表情';
+      body.appendChild(emp);
+    }
+    var add=document.createElement('button');
+    add.type='button';add.className='btn f';add.style.marginTop='12px';add.textContent='添加图片表情';
+    add.addEventListener('click',function(){
+      pickImage(240,.8).then(function(src){
+        if(!src)return;
+        state.emojis.push({id:uid(),src:src});
+        save();window.renderEmojiPanel();toast('已添加');
+      });
+    });
+    body.appendChild(add);
+  }
+};
+
+/* ===== 朋友圈：每条自己的动态加删除 ===== */
+var TRASH='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px"><path d="M4 7h16"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/></svg>';
+function injectMoDel(){
+  var feed=$('mo2feed');if(!feed)return;
+  var cards=feed.querySelectorAll('.mo2card');
+  Array.prototype.forEach.call(cards,function(card){
+    if(card.querySelector('[data-mo-del]'))return;
+    var nm=card.querySelector('.mo2nm');
+    if(!nm||nm.textContent.replace(/^\s+|\s+$/g,'')!=='我')return;
+    var act=card.querySelector('.mo2act');if(!act)return;
+    var likeBtn=act.querySelector('button[data-id]');
+    var mid=likeBtn?likeBtn.getAttribute('data-id'):'';
+    var b=document.createElement('button');
+    b.type='button';b.setAttribute('data-mo-del','1');b.setAttribute('data-mid',mid);
+    b.innerHTML=TRASH+'<span>删除</span>';
+    act.appendChild(b);
+  });
+}
+function confirmDelMoment(p,card){
+  var wrap=document.createElement('div');
+  wrap.style.cssText='position:fixed;left:0;top:0;right:0;bottom:0;z-index:100060;background:rgba(0,0,0,.42);display:flex;align-items:flex-end;justify-content:center';
+  wrap.innerHTML='<div style="width:100%;max-width:560px;background:var(--pan);border-radius:16px 16px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px));color:var(--tx)">'
+   +'<div style="font-weight:600;font-size:1.02rem;margin-bottom:6px;text-align:center">删除这条朋友圈？</div>'
+   +'<div style="font-size:.86rem;color:var(--tx2);text-align:center;margin-bottom:16px">删除后无法恢复</div>'
+   +'<div style="display:flex;justify-content:flex-end;gap:8px">'
+   +'<button type="button" data-no style="border:1px solid var(--ln);background:var(--bg3);color:var(--tx);border-radius:9px;padding:9px 18px;font-size:.9rem">取消</button>'
+   +'<button type="button" data-yes style="border:none;background:#e14b4b;color:#fff;border-radius:9px;padding:9px 18px;font-size:.9rem">删除</button>'
+   +'</div></div>';
+  document.body.appendChild(wrap);
+  function close(){if(wrap.parentNode)wrap.parentNode.removeChild(wrap);}
+  wrap.addEventListener('click',function(e){if(e.target===wrap)close();});
+  wrap.querySelector('[data-no]').addEventListener('click',close);
+  wrap.querySelector('[data-yes]').addEventListener('click',function(){
+    state.moments=(state.moments||[]).filter(function(x){return x.id!==p.id;});
+    save();close();
+    if(card&&card.parentNode)card.parentNode.removeChild(card);
+    try{toast('已删除');}catch(e){}
+  });
+}
+function ensureFeedBound(){
+  var feed=$('mo2feed');
+  if(!feed||feed._moDelBound)return;
+  feed._moDelBound=true;
+  feed.addEventListener('click',function(e){
+    var b=e.target&&e.target.closest?e.target.closest('[data-mo-del]'):null;
+    if(!b)return;
+    var mid=b.getAttribute('data-mid'),p=null;
+    (state.moments||[]).forEach(function(x){if(x.id===mid)p=x;});
+    if(!p)return;
+    confirmDelMoment(p,b.closest('.mo2card'));
+  });
+  try{
+    var obs=new MutationObserver(function(){injectMoDel();});
+    obs.observe(feed,{childList:true,subtree:true});
+    feed._moObs=obs;
+  }catch(e){}
+  injectMoDel();
+}
+setInterval(function(){ensureFeedBound();injectMoDel();},700);
+
+/* 如果聊天开在表情面板，立刻刷新 */
+try{
+  if(typeof isOpen==='function'&&isOpen('chat')){
+    var p=$('pemoji');
+    if(p&&p.className&&p.className.indexOf('on')>=0)window.renderEmojiPanel();
+  }
+}catch(e){}
+})();
+</script>
