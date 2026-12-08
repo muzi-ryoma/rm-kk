@@ -5839,3 +5839,160 @@ st.textContent=
 document.head.appendChild(st);
 })();
 </script>
+<script>
+(function(){
+"use strict";
+if(window._pureProb)return;
+window._pureProb=true;
+
+/* ========== 可调参数（只改这一行就够） ========== */
+var P=0.0003;
+/* P 的意思：每 60 秒掷一次骰子，每种事件每次 0.03%
+   0.0003 -> 每种约 55 小时一次，四类合计约 14 小时一次
+   0.0001 -> 每种约 7 天一次，四类合计约 42 小时一次
+   0.00003 -> 每种约 23 天一次
+   0.001  -> 每种约 17 小时一次
+   0.003  -> 每种约 5.5 小时一次  */
+
+/* ========== 停掉原来的固定节奏循环 ========== */
+window.randomLoop=function(){};
+window.proactiveLoop=function(){};
+
+/* ========== 字卡：完全等概率随机 ========== */
+window.pickCard=function(){
+  var blocked={},i;
+  var bg=(state.cardLibrary&&state.cardLibrary.blockedGroups)||[];
+  for(i=0;i<bg.length;i++)blocked[bg[i]]=1;
+  var cs=(state.cardLibrary&&state.cardLibrary.cards)||[];
+  var pool=[];
+  for(i=0;i<cs.length;i++){
+    var c=cs[i];
+    if(!c.blocked&&!blocked[c.group])pool.push(c);
+  }
+  if(!pool.length)return null;
+  return pool[Math.floor(Math.random()*pool.length)];
+};
+
+/* ========== 回复延迟：指数分布 ========== */
+function nextDelayMs(){
+  var f=state.features||{};
+  var mn=Math.max(0,f.delayMin||0);
+  var mx=Math.max(mn,f.delayMax||mn);
+  var mean=(mn+mx)/2;
+  if(mean<=0)mean=1;
+  var u=Math.random();
+  if(u<=0)u=1e-9;
+  var s=-Math.log(u)*mean;
+  if(s<0.7)s=0.7;
+  var cap=mean*3;
+  if(cap<3)cap=3;
+  if(s>cap)s=cap;
+  return s*1000;
+}
+
+/* ========== 回复流程 ========== */
+var busy=false,queued=false;
+window.triggerReply=function(){
+  if(busy){queued=true;return;}
+  busy=true;
+  var f=state.features||{};
+  var noReply=f.readNoReply&&(Math.random()*100<(f.readNoReplyProb||0));
+  setTimeout(function(){try{markRead();}catch(e){}},(0.8+Math.random()*2)*1000);
+  if(noReply){busy=false;return;}
+  var count=rnd(f.replyMin||1,f.replyMax||3);
+  setTimeout(function(){try{setTyping(true);}catch(e){}},Math.random()*1800);
+  var left=count;
+  (function step(){
+    setTimeout(function(){
+      try{pushThem(themContent());}catch(e){}
+      left--;
+      if(left>0){step();}
+      else{
+        setTimeout(function(){
+          try{setTyping(false);}catch(e){}
+          busy=false;
+          if(queued){
+            queued=false;
+            setTimeout(function(){try{window.triggerReply();}catch(e){}},800+Math.random()*1500);
+          }
+        },400+Math.random()*600);
+      }
+    },nextDelayMs());
+  })();
+};
+
+/* ========== 对方发朋友圈（概率版） ========== */
+function themMomentRand(){
+  if(!state.moments)state.moments=[];
+  var n=rnd(2,4),parts=[],i;
+  for(i=0;i<n;i++){
+    var c=window.pickCard();
+    if(c&&!c.image)parts.push(c.text);
+  }
+  if(!parts.length)parts.push('今天也想和你说说话。');
+  var post={id:uid(),from:'them',text:parts.join('\n'),images:[],time:Date.now(),likes:[],comments:[]};
+  state.moments.unshift(post);
+  if(state.moments.length>200)state.moments=state.moments.slice(0,200);
+  save();
+  try{notifyMsg('发了一条朋友圈');}catch(e){}
+}
+
+/* ========== 判定闸门 ========== */
+function gateOpen(){
+  if(state.call&&(state.call.active||state.call.ring))return false;
+  if(state.companion&&state.companion.active)return false;
+  if(modalRoot&&modalRoot.innerHTML)return false;
+  if(document.hidden)return false;
+  return true;
+}
+
+/* ========== 主动消息 ========== */
+function proactiveTick(){
+  var f=state.features||{};
+  var mn=Math.max(1,f.proactiveMin||8);
+  var mx=Math.max(mn,f.proactiveMax||35);
+  var meanMin=(mn+mx)/2;
+  if(Math.random()>=1/meanMin)return;
+  if(!gateOpen())return;
+  try{
+    markRead();
+    if(Math.random()<0.08)incomingLetter();
+    else pushThem(themContent());
+  }catch(e){}
+}
+
+/* ========== 随机事件：每类独立 0.03%，一瞬最多一件 ========== */
+function randomTick(){
+  if(!state.features||!state.features.randomEvent)return;
+  if(!gateOpen())return;
+
+  if(Math.random()<P){
+    try{incomingCall(Math.random()<0.5?'video':'voice');}catch(e){}
+    return;
+  }
+  if(Math.random()<P){
+    try{addSys(state.profile.name+'拍了拍你');}catch(e){}
+    try{playRecv();}catch(e){}
+    try{notifyMsg('拍了拍你');}catch(e){}
+    return;
+  }
+  if(Math.random()<P){
+    try{incomingComp();}catch(e){}
+    return;
+  }
+  if(Math.random()<P){
+    try{incomingLetter();}catch(e){}
+    return;
+  }
+  if(Math.random()<P*0.3){
+    try{themMomentRand();}catch(e){}
+  }
+}
+
+/* ========== 每 60 秒掷一次骰子 ========== */
+setInterval(function(){
+  try{proactiveTick();}catch(e){}
+  try{randomTick();}catch(e){}
+},60000);
+})();
+</script>
